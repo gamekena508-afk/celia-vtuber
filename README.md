@@ -16,6 +16,10 @@ Baseada no [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
 - Corrigida a colisão de assets: prioridade do frontend e fallback de mídia em web/assets, com revalidação de cache.
 - Integrações privadas, motor de emoções por frase, modelos e dados vocais privados não fazem parte desta atualização pública.
 
+- Reconciliação cognitiva V02: registro de modelos por função, remoção dos defaults obsoletos, monólogo reservado à gravação/live na referência e visão anterior aposentada.
+- Parakeet V3 ONNX INT8: 12/12 áudios PT; WER 5,10% versus 15,92% do motor anterior, medianas 428/260 ms. Validação de referência, não instalação automática no pacote público.
+- Triagem cognitiva: 9/17 respostas válidas; nenhum novo candidato homologado. 112 testes direcionados aprovados na referência. A sincronização pública é parcial e preserva sua configuração genérica; recarga oficial e validação física permanecem pendentes.
+
 ## Isolamento de áudio
 
 O Pet e as saídas visuais não devem abrir microfone físico. O ASR usa uma origem autorizada por vez; animações reutilizam o RMS existente. O aplicativo não altera o áudio global do sistema. Consulte o [contrato de isolamento de áudio](docs/CONTRATO-ISOLAMENTO-AUDIO.md) e os [testes de regressão](docs/TESTES.md). A integração Discord e a proteção nativa Electron não são distribuídas neste pacote.

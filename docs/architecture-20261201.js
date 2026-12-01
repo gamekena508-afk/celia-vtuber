@@ -108,6 +108,7 @@
     "hist": "历史引擎：Piper、Edge TTS、XTTS、OmniVoice。历史实验不等于当前协议。"
   }
 };
+  const cognitive = {"pt-BR": ["Reconciliação do cérebro V02", "Jev, memória, persona e autorização MCP continuam no núcleo reativo. O registro cognitivo separa modelos por função; candidatos do 9Router não são promovidos automaticamente. O monólogo é reservado a gravação e live, não ao chat comum. A visão local anterior foi aposentada; a visão remota aguarda homologação.", "Parakeet V3 ONNX — validação de referência", "Em 12 áudios em português, Parakeet INT8 em CPU transcreveu 12/12, com WER de 5,10% e mediana de 428 ms. O motor anterior obteve WER de 15,92% e 260 ms. A amostra é pequena; a integração física e a recarga do backend oficial ainda não foram comprovadas. O pacote público preserva o ASR configurável e não inclui pesos ou ambiente privado.", "Benchmark cognitivo e limites", "17 chamadas sintéticas de triagem no gateway: 9 respostas válidas. O ERNIE respondeu aos cinco papéis textuais simples; o Nemotron Nano Omni acertou uma imagem sintética. Não são resultados de homologação. 112 testes direcionados passaram no checkout de referência. A distribuição pública integra somente o código portátil validado; conserva adaptações próprias e não inclui o ambiente privado."], "en": ["V02 cognitive core reconciliation", "Jev, memory, persona and MCP authorization remain in the reactive core. The cognitive registry separates models by role; gateway candidates are not automatically promoted. Internal monologue is intended for recording and live sessions, not ordinary chat. The previous local vision backend is retired; remote vision awaits validation.", "Parakeet V3 ONNX — reference validation", "On 12 Portuguese audio samples, CPU INT8 Parakeet transcribed 12/12, with 5.10% WER and 428 ms median latency. The previous engine achieved 15.92% WER and 260 ms. This is a small sample; physical integration and official backend reload remain unverified. The public package retains configurable ASR and excludes private weights and runtime.", "Cognitive benchmark and boundaries", "17 synthetic gateway screening calls: 9 valid responses. ERNIE responded to five simple text roles; Nemotron Nano Omni identified one synthetic image. These are not qualification results. 112 targeted tests passed in the reference checkout. The public distribution incorporates only validated portable code and retains its own adaptations."], "es": ["Reconciliación del núcleo cognitivo V02", "Jev, memoria, personalidad y autorización MCP permanecen en el núcleo reactivo. El registro separa modelos por función; los candidatos no se activan automáticamente. El monólogo interno está destinado a grabación y directos, no al chat normal. La visión local anterior se retira; la visión remota está pendiente de validación.", "Parakeet V3 ONNX — validación de referencia", "En 12 audios en portugués, Parakeet INT8 en CPU transcribió 12/12: WER 5,10%, mediana 428 ms. El motor anterior obtuvo WER 15,92% y 260 ms. Muestra pequeña; integración física y recarga oficial sin verificar. El paquete público conserva ASR configurable y no distribuye pesos ni entorno privado.", "Benchmark cognitivo y límites", "17 solicitudes sintéticas: 9 respuestas válidas. ERNIE respondió a cinco funciones textuales sencillas; Nemotron Nano Omni identificó una imagen sintética. No constituye homologación. 112 pruebas específicas aprobadas en la versión de referencia; la distribución pública integra solo código portátil validado."], "ja": ["V02 認知コアの再整理", "Jev、記憶、人格、MCP の認可は反応型コアに残ります。モデル登録は役割別で、候補の自動採用はしません。内部モノローグは収録・配信向けで通常チャットでは無効。旧ローカル視覚を廃止し、リモート視覚は検証待ちです。", "Parakeet V3 ONNX — 参照環境の検証", "ポルトガル語音声12件で CPU INT8 の Parakeet は12/12件、WER 5.10%、中央値428ms。旧エンジンは15.92%、260ms。少数サンプルで、実機入力と正式バックエンド再読み込みは未検証。公開版は ASR 設定を維持し、非公開の重み・実行環境は含みません。", "認知ベンチマークと制限", "合成入力17件中9件が有効。ERNIE は5種類の簡易テキスト課題に応答、Nemotron Nano Omni は合成画像1件を認識。本番承認ではありません。参照環境で112件の対象テストが成功。公開版には検証済みの移植可能なコードのみ反映します。"], "zh-CN": ["V02 认知核心调整", "Jev、记忆、人格和 MCP 授权仍属于反应式核心。模型注册表按角色分离，候选模型不会自动启用。内部独白用于录制和直播，而非普通聊天。旧本地视觉已停用，远程视觉等待验证。", "Parakeet V3 ONNX — 参考环境验证", "12条葡萄牙语音频中，CPU INT8 Parakeet 完成12/12，WER 5.10%，延迟中位数428毫秒；旧引擎为15.92%、260毫秒。样本较少，物理输入与正式后端重载尚未验证。公开版本保留可配置 ASR，不包含私有权重或运行环境。", "认知基准与限制", "17次合成测试请求，9次有效响应。ERNIE 完成5种简单文本任务，Nemotron Nano Omni 识别一张合成图片。不是正式验收。参考版本112项针对性测试通过；公开版本仅集成已验证的可移植代码。"]};
   for (const [locale, t] of Object.entries(localized)) {
     const data = window.CELIA_DOCS[locale];
     const page = id => data.pages.find(p => p.id === id);
@@ -120,13 +121,17 @@
     const assets = section(t.assets,t.as);
     const scope = section(t.scope,t.sc);
     const emotion = section(t.em,t.e);
-    page("arquitetura").sections = [architecture,scope,emotion,audio,assets];
-    page("fluxo").sections = [architecture,voice,audio,emotion];
+    const c = cognitive[locale];
+    const brain = section(c[0], c[1]);
+    const asr = section(c[2], c[3]);
+    const benchmark = section(c[4], c[5]);
+    page("arquitetura").sections = [architecture,brain,asr,benchmark,scope,emotion,audio,assets];
+    page("fluxo").sections = [architecture,brain,asr,voice,audio,emotion];
     page("voz").summary = t.v;
     page("voz").sections = [voice,research,section(page("voz").title,t.hist),audio];
     page("lancamento").sections = [scope,{title:t.date,text:t.summary,links:[link]}];
     page("inicio").sections = [scope,{title:t.date,text:t.home,links:[link]}];
-    page("diagnostico").sections.unshift(assets,audio);
+    page("diagnostico").sections.unshift(assets,audio,brain,asr,benchmark);
     page("settings-v3").sections.push(assets);
     data.home.support = t.home;
     for (const f of data.home.features || []) {
@@ -134,6 +139,6 @@
       if(f.page === "voz") f.text = t.v;
     }
     data.home.features.unshift({page:"atualizacao-20261201",title:t.read,text:t.summary,image:"assets/feature-arquitetura.webp"});
-    data.pages.push({id:"atualizacao-20261201",title:t.read,kicker:t.date,summary:t.summary,group:"core",sections:[architecture,voice,research,audio,emotion,assets,scope]});
+    data.pages.push({id:"atualizacao-20261201",title:t.read,kicker:t.date,summary:t.summary,group:"core",sections:[architecture,brain,asr,benchmark,voice,research,audio,emotion,assets,scope]});
   }
 })();

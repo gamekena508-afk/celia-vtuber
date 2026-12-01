@@ -1,0 +1,36 @@
+# Registry of cognitive roles. Existing working baseline is not a new benchmark winner.
+version: 1
+gateway: http://127.0.0.1:20127/v1
+providers:
+  - name: gemini_factual
+    model: gemini/gemini-3.1-flash-lite-preview
+    roles: [factual_brain]
+    timeout: 4.5
+    enabled: true
+    status: existing_baseline_smoke
+  - name: gemini_monologue
+    model: gemini/gemini-3.1-flash-lite-preview
+    roles: [cognitive_loop]
+    timeout: 4.5
+    min_output_tokens: 256
+    strict_json: true
+    enabled: true
+    status: existing_baseline_pending_holdout
+roles:
+  persona:
+    active_source: conf.yaml
+    candidates: [openrouter/baidu/ernie-5.5-flash-preview:free, groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-120b]
+  factual_brain:
+    candidates: [openrouter/baidu/ernie-5.5-flash-preview:free, groq/openai/gpt-oss-20b, gemini/gemini-3.5-flash-lite]
+  cognitive_loop:
+    candidates: [openrouter/baidu/ernie-5.5-flash-preview:free, groq/openai/gpt-oss-20b, gemini/gemini-3.5-flash-lite]
+  tools:
+    active_source: existing_agent
+    candidates: [groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-20b]
+  guardian:
+    active_source: existing_structural_authorization
+    candidates: [groq/openai/gpt-oss-safeguard-20b, nvidia/nvidia/nemotron-3.5-content-safety]
+  vision:
+    enabled: false
+    candidates: [openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, gemini/gemini-3.5-flash]
+    status: pending_holdout_and_integration

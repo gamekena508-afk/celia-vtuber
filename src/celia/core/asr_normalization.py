@@ -182,6 +182,22 @@ def _normalize_minecraft_alias(text: str) -> tuple[str, bool]:
     return text, text != original
 
 
+# Formas em que o ouvido escreve "React" (26/11/2026: "plataforma de Riex"). So grafias que nao sao palavras do portugues.
+_REACT_ASR_RE = re.compile(
+    r"\b(?:riex|ri[eé]x|riecs|ri[eé]cs|riect|ri[eé]ct|riact|ri[eé]quiti?|reakt|reect|rieact|re[ -]act|ri[ -]act|ri[ -][eé]ct)\b",
+    re.IGNORECASE,
+)
+
+
+def _normalize_react(text: str) -> tuple[str, bool]:
+    corrected = _REACT_ASR_RE.sub("React", text)
+    # "rex" sozinho e palavra e nome; so vira React dentro de "plataforma/tela de rex".
+    corrected = re.sub(r"(?i)\b((?:plataforma|tela)\s+(?:de|do)\s+)rex\b", r"\1React", corrected)
+    corrected = re.sub(r"(?i)\b(plataforma\s+(?:de|do|da)\s+)(?:reage|reagem|reaja|reag|reg|reaque|react[a-z]+|rieck?)\b",
+                       r"\1React", corrected)
+    return corrected, corrected != text
+
+
 def _normalize_call_aliases(text: str) -> tuple[str, bool]:
     original = text
     text = _CALL_ALIAS_RE.sub(lambda m: f"{m.group('pre')}Célia{m.group('pos')}", text)
@@ -377,6 +393,9 @@ def normalize_asr_transcript(
         )
 
     corrected, rules = _contextual_rules(raw, context_summary)
+    corrected, react_changed = _normalize_react(corrected)
+    if react_changed:
+        rules = [*rules, "react_dictionary"]
     return AsrNormalizationResult(
         raw_text=raw,
         text=corrected,

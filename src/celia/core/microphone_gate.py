@@ -30,6 +30,15 @@ class MicrophoneGate:
             self._owner = owner
             self._revision += 1
 
+    def claim(self, client):
+        """The window where the owner turns the mic on takes it over, so a
+        forgotten or hidden tab opened earlier cannot keep it. Pet/scene never can."""
+        if client in self._clients and client != self._owner:
+            # Re-insert first: it stays the owner until it disconnects or another claims.
+            surface = self._clients.pop(client)
+            self._clients = {client: surface, **self._clients}
+            self._choose_owner()
+
     def client_allowed(self, client):
         return self.window_allowed and client == self._owner
 

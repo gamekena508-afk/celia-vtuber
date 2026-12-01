@@ -1,9 +1,8 @@
 """ASR OpenAI-compatible (primario + fallback OPCIONAL).
 
-ATENCAO (2026-10-04): em producao o unico ASR e o TAGARELA local (http://127.0.0.1:8011/v1) e NAO ha
-fallback configurado. O Whisper local (:8010) foi desinstalado. Se o TAGARELA cair, `transcribe_np` devolve
-"" e o monitor de avisos (avisos._asr_fora) avisa que a Celia esta surda. O suporte a fallback abaixo
-continua na classe so porque e generico (config opcional), mas nada o usa hoje.
+Contrato V02 (01/12/2026): consumidor configurado em conf.yaml;
+Parakeet V3 CPU via 8012, sem fallback de ASR configurado. A ativação
+depende da recarga do servidor e da prova de transcrição real.
 
 agente: claude | 2026-08-08
 
@@ -18,7 +17,7 @@ Este adapter fala o protocolo OpenAI de audio direto por HTTP, entao serve
 para qualquer backend compativel:
 
     - 9router  ->  http://127.0.0.1:20127/v1   (`groq/whisper-large-v3-turbo`)
-    - TAGARELA  ->  http://127.0.0.1:8011/v1    (`tagarela-q2-int8`, CPU; ASR de producao)
+    - Parakeet -> http://127.0.0.1:8012/v1 (`parakeet-tdt-0.6b-v3-int8`, CPU)
 
 `groq/whisper-large-v3` e o alias multi-modelo `whisper` sao proibidos pela
 politica ASR de 2026-09-08: o mesmo WAV produziu transcricoes divergentes.

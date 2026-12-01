@@ -13,6 +13,8 @@ from typing import Any, Callable
 from loguru import logger
 
 from .latency_trace import latency_trace
+from .raizes import RAIZ
+import yaml
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,7 @@ class BrainProvider:
     vision_model: str | None = None
     temperature: float | None = 0.1
     min_output_tokens: int = 0
+    roles: tuple[str, ...] = ()
 
     def model_for(self, image: str | None) -> str:
         return self.vision_model if image is not None and self.vision_model else self.model
@@ -53,44 +56,27 @@ class BrainRouter:
         return os.getenv(name, default).strip().lower() not in {"0", "false", "no", "off"}
 
     def providers(self) -> list[BrainProvider]:
-        router = os.getenv("CELIA_COGNITIVE_ROUTER_URL", "http://127.0.0.1:20127/v1").strip().rstrip("/")
-        luna_model = os.getenv("CELIA_BRAIN_LUNA_MODEL", "openrouter/openai/gpt-5-nano").strip()
-        nano5 = luna_model.rsplit("/", 1)[-1] == "gpt-5-nano"
-        nano41 = luna_model.rsplit("/", 1)[-1] == "gpt-4.1-nano"
-        luna6 = luna_model.rsplit("/", 1)[-1] == "gpt-6-luna"
-        return [
-            BrainProvider(
-                "codex_luna",
-                router,
-                luna_model,
-                "minimal" if nano5 else (None if nano41 else "none"),
-                max(0.5, float(os.getenv("CELIA_BRAIN_LUNA_TIMEOUT", "4.5"))),
-                vision=True,
-                latency_prior_ms=1300.0,
-                service_tier=os.getenv("CELIA_BRAIN_LUNA_SERVICE_TIER", "" if nano5 or nano41 else "fast").strip() or None,
-                vision_model=os.getenv("CELIA_BRAIN_LUNA_VISION_MODEL", "codex/gpt-5.6-luna").strip() or None,
-                temperature=None if nano5 else 0.1,
-                min_output_tokens=256 if nano5 or luna6 else 0,
-            ),
-            BrainProvider(
-                "grok45",
-                router,
-                os.getenv("CELIA_BRAIN_GROK_MODEL", "grok-cli/grok-4.5-low").strip(),
-                "low",
-                max(0.5, float(os.getenv("CELIA_BRAIN_GROK_TIMEOUT", "4.0"))),
-                vision=True,
-                latency_prior_ms=1150.0,
-            ),
-            BrainProvider(
-                "gemini_9router",
-                router,
-                os.getenv("CELIA_COGNITIVE_ROUTER_MODEL", "gemini/gemini-3.1-flash-lite-preview").strip(),
-                "minimal",
-                max(0.5, float(os.getenv("CELIA_BRAIN_GEMINI_TIMEOUT", "4.5"))),
-                vision=True,
-                latency_prior_ms=1700.0,
-            ),
-        ]
+        """Only explicitly enabled registry entries can become operational."""
+        try:
+            registry = yaml.safe_load((RAIZ / "config/cognitive_models.yaml").read_text(encoding="utf-8"))
+            gateway = str(registry["gateway"]).rstrip("/")
+            if gateway != "http://127.0.0.1:20127/v1":
+                raise ValueError("unexpected cognitive gateway")
+            return [
+                BrainProvider(
+                    name=str(item["name"]), base_url=gateway, model=str(item["model"]),
+                    reasoning_effort=item.get("reasoning_effort"),
+                    timeout=max(0.5, min(30.0, float(item.get("timeout", 4.5)))),
+                    vision=bool(item.get("vision", False)),
+                    strict_json=bool(item.get("strict_json", False)),
+                    min_output_tokens=int(item.get("min_output_tokens", 0)),
+                    roles=tuple(item["roles"]),
+                )
+                for item in registry["providers"] if item.get("enabled") is True
+            ]
+        except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
+            logger.warning("[BrainRouter] invalid registry: {}", type(exc).__name__)
+            return []
 
     def _state_for(self, name: str) -> dict[str, Any]:
         return self._state.setdefault(name, {
@@ -103,18 +89,13 @@ class BrainRouter:
         })
 
     def _enabled(self, provider: BrainProvider) -> bool:
-        env = {
-            "codex_luna": "CELIA_BRAIN_LUNA_ENABLED",
-            "grok45": "CELIA_BRAIN_GROK_ENABLED",
-            "gemini_9router": "CELIA_BRAIN_GEMINI_ENABLED",
-        }[provider.name]
-        return self._truthy(env, "1") and bool(provider.base_url and provider.model)
+        return bool(provider.base_url and provider.model)
 
-    def _ordered(self, *, vision: bool) -> list[BrainProvider]:
-        specs = [p for p in self.providers() if self._enabled(p) and (p.vision or not vision)]
+    def _ordered(self, *, vision: bool, role: str | None = None) -> list[BrainProvider]:
+        specs = [p for p in self.providers() if self._enabled(p) and (p.vision or not vision) and (role is None or not p.roles or role in p.roles)]
         requested = [x.strip() for x in os.getenv(
             "CELIA_BRAIN_PROVIDER_ORDER",
-            "codex_luna,grok45,gemini_9router",
+            "",
         ).split(",") if x.strip()]
         rank = {name: idx for idx, name in enumerate(requested)}
         now = time.monotonic()
@@ -295,7 +276,7 @@ class BrainRouter:
         max_tokens: int = 128,
         trace_role: str = "brain_router",
     ) -> BrainResult | None:
-        ordered = self._ordered(vision=image is not None)
+        ordered = self._ordered(vision=image is not None, role=trace_role)
         trace_provider = ordered[0] if ordered else None
         trace_call_id = latency_trace.llm_begin(
             role=trace_role,
@@ -304,9 +285,7 @@ class BrainRouter:
             measurement="brain_router_request",
         )
         try:
-            # Default to one request at a time, with Luna first. Parallel
-            # provider racing remains available as a latency-first override.
-            # Célia V5 belongs only to the 70B conversation fallback.
+            # Sequential selection follows the role registry. Racing remains optional.
             if self._truthy("CELIA_BRAIN_RACE_REMOTE", "0") and len(ordered) >= 2:
                 return await self._race_providers(
                     ordered, prompt=prompt, parser=parser, image=image,
@@ -372,6 +351,7 @@ class BrainRouter:
             "providers": {
                 p.name: {
                     "model": p.model,
+                    "roles": list(p.roles),
                     "vision_model": p.vision_model or p.model,
                     "vision": p.vision,
                     "reasoning_effort": p.reasoning_effort or "none/local",

@@ -41,8 +41,7 @@ def _stdio_env_for_server(server_name: str, configured_env: dict[str, str] | Non
     in the same graphical session as Célia.
     """
     if server_name == "vision-analysis":
-        # SDK só herda variáveis seguras; sem esta lista o MCP inicia com
-        # celia-lfm2-vl-1.6b mesmo quando o ator e o VLM usam Gemma.
+        # SDK herda apenas variáveis seguras; política de visão prevalece.
         env = get_default_environment()
         if configured_env:
             env.update(configured_env)

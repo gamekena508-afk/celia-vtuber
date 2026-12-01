@@ -21,9 +21,6 @@ Variáveis principais:
   CELIA_BRAIN_ROUTER_URL        9router (default: http://127.0.0.1:20127/v1)
   CELIA_BRAIN_PROVIDER_ORDER    ordem sequencial dos três pares
   CELIA_BRAIN_RACE_REMOTE       corrida concorrente (default: 0)
-  CELIA_BRAIN_LUNA_SERVICE_TIER tier pedido ao gateway (fast para Luna, vazio para nano)
-  CELIA_BRAIN_LUNA_VISION_MODEL modelo usado por Luna quando há imagem (default: 5.6 Luna)
-  CELIA_BRAIN_LUNA_MODEL        aceita openrouter/openai/gpt-5-nano ou gpt-4.1-nano para comparação
   CELIA_COGNITIVE_INTERVAL      segundos entre pensamentos (default: 22)
   CELIA_COGNITIVE_TIMEOUT       corte background (default: 5.5)
   CELIA_MC_SNAPSHOT_URL         snapshot do Minecraft (default: dashboard 8789)
@@ -180,7 +177,7 @@ class CognitiveLoop:
         self._mc_event_key: str = ""
         self._mc_event_expires: float = 0.0
 
-        # Perfil de ritmo do criador (adaptação dinâmica).
+        # Perfil de ritmo do Criador (adaptação dinâmica).
         self._rhythm = self._load_rhythm()
 
     # ── Ciclo de vida ────────────────────────────────────────────────────────
@@ -216,8 +213,14 @@ class CognitiveLoop:
                 pass
         self._task = None
 
+    @staticmethod
+    def _monologue_allowed(profile: str) -> bool:
+        """Recording or live only; ordinary/autonomous chat is reactive."""
+        from ..live_mode.gate import live_active
+        return profile in {"roteiro", "gravacao", "cohost", "autonomous"} or live_active()
+
     def _profile_changed(self, profile: str) -> None:
-        self._enabled = profile in {"conversation_autonomous", "roteiro", "gravacao", "cohost", "autonomous"}
+        self._enabled = self._monologue_allowed(profile)
         if self._tick_task and not self._tick_task.done():
             self._tick_task.cancel()
         self._pending_candidate_id = ""
@@ -320,7 +323,7 @@ class CognitiveLoop:
     def introspection_prompt(self) -> Optional[str]:
         """
         Resumo do monólogo interno, formatado como input para a Célia responder
-        com personalidade quando o criador a provoca ("cadê você?").
+        com personalidade quando o Criador a provoca ("cadê você?").
         Retorna None se não há pensamento recente.
         """
         thought = (self._last_thought or {}).get("internal_thought", "").strip()
@@ -331,7 +334,7 @@ class CognitiveLoop:
         return (
             "[RELATÓRIO DO SEU MONÓLOGO INTERNO]\n"
             f"O que você estava processando {recency}: {thought}\n\n"
-            "O criador acabou de te perguntar o que você está pensando / por que está "
+            "O Criador acabou de te perguntar o que você está pensando / por que está "
             "calada. Responda no seu jeito (acolhedora, bem-humorada e espontânea), contando de verdade "
             "o que passou pela sua cabeça — não dê resposta genérica."
         )
@@ -369,9 +372,16 @@ class CognitiveLoop:
         # Espalha o primeiro tick para não competir com o boot do servidor.
         await asyncio.sleep(min(self._interval, 8.0))
         while self._running:
-            if not self._enabled:
+            from .continuous_behavior import continuous_behavior
+            allowed = self._monologue_allowed(continuous_behavior.profile)
+            if allowed != self._enabled:
+                self._profile_changed(continuous_behavior.profile)
+            if not allowed:
                 self._wake_event.clear()
-                await self._wake_event.wait()
+                try:
+                    await asyncio.wait_for(self._wake_event.wait(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    pass
                 continue
             try:
                 self._tick_task = asyncio.create_task(self._think_once())
@@ -408,7 +418,7 @@ class CognitiveLoop:
     async def _think_once(self) -> None:
         from .continuous_behavior import continuous_behavior
         from .possession import is_silenced
-        if continuous_behavior.profile == "chat" or is_silenced():
+        if not self._monologue_allowed(continuous_behavior.profile) or is_silenced():
             return  # the owner asked for silence during a possession: the persona's own initiative stays quiet until he speaks again
         falas = orchestrator.context_log.recent_summary(max_chars=700)
         chat = "\n".join(self._chat_buffer)
@@ -454,6 +464,8 @@ class CognitiveLoop:
         _ms = int((time.monotonic() - _t0) * 1000)
         if not thought:
             observability.emit_ambient("cognitive.think", "empty", duration_ms=_ms)
+            return
+        if not self._monologue_allowed(continuous_behavior.profile):
             return
         latest_revision = continuous_behavior.safe_snapshot().get("conversation_revision")
         if prompt_revision != latest_revision:
@@ -502,7 +514,7 @@ class CognitiveLoop:
             return (
                 "Voce e a CONSCIENCIA INTERNA da Celia, diretora metodica de roteiro. "
                 "Acompanhe beat atual, proximos beats, fatos obrigatorios e omissoes. "
-                "Prepare completamento ou correcao factual; cancele se o criador ja completou. "
+                "Prepare completamento ou correcao factual; cancele se Criador ja completou. "
                 "Nao invente beats ausentes. Nao escreva a fala final.\n"
                 + continuous_behavior.build_prompt_context()
                 + f"\n[FALAS RECENTES]\n{falas}\n[ESTADO]\n{social}\n"
@@ -512,7 +524,7 @@ class CognitiveLoop:
         if continuous_behavior.profile == "gravacao":
             return (
                 "Voce e a CONSCIENCIA INTERNA da Celia em MODO GRAVACAO. "
-                "Combine roteiro flexivel, tela real e timing social. O criador e o professor principal, "
+                "Combine roteiro flexivel, tela real e timing social. Criador e o professor principal, "
                 "mas voce pode virar co-professora por alguns segundos se ele pedir ajuda, esquecer "
                 "um conceito, repetir um erro ou ficar claramente travado. Nao leia roteiro nem "
                 "invente resultado. Humor e deboche sao permitidos quando combinam com a cena. "
@@ -522,23 +534,23 @@ class CognitiveLoop:
                 + f"[TELA — RESUMO VISUAL RECENTE]\n{screen or '(sem mudanca visual relevante)'}\n"
                 + f"[ESTADO]\n{social}\n"
                 + "Decida se existe uma contribuicao curta que melhora a gravacao. "
-                "Se o criador esta explicando bem, deixe ele conduzir. "
+                "Se Criador esta explicando bem, deixe ele conduzir. "
                 "Responda SOMENTE JSON compacto: "
                 '{"internal_thought":"...","live2d_expression":"neutral|think|joy|curious|smug|bored",'
                 '"should_speak":false,"confidence":0.0,"urgency":0.0,"social_value":0.0}'
             )
         if continuous_behavior.profile == "conversation_autonomous":
             return (
-                "Você é a CONSCIÊNCIA INTERNA da Célia na CONVERSA AUTÔNOMA: ela conversa com o criador e joga Minecraft ao lado dele. "
+                "Você é a CONSCIÊNCIA INTERNA da Célia na CONVERSA AUTÔNOMA: ela conversa com Criador e joga Minecraft ao lado dele. "
                 "Houve um silêncio de verdade. Decida se existe algo REAL e pertinente para ela puxar agora: o que acabou de acontecer no jogo, "
                 "o que ele estava dizendo, uma provocação amigável no tom dela. Silêncio também é resposta: se não há nada bom, não fale. "
                 "Use os IDs reais do inventário e das ameaças; picareta, machado e espada são ferramentas diferentes. "
-                "Ameaça real ganha prioridade sobre provocação. Quando o criador fizer pegadinha, prefira humor seco e observação factual, "
+                "Ameaça real ganha prioridade sobre provocação. Quando Criador fizer pegadinha, prefira humor seco e observação factual, "
                 "nunca invente vitória, memória de morte anterior ou item que os sensores não confirmaram. "
                 "NÃO escreva a fala final e NÃO use frase pronta.\n\n"
                 f"[ESTADO SOCIAL]\n{social}\n\n[FALAS RECENTES]\n{falas or '(silêncio)'}\n\n[JOGO]\n{mc or '(desconhecido)'}\n\n"
                 f"[TELA]\n{screen or '(sem mudança visual relevante)'}\n\n"
-                "Se o criador está concentrado em algo arriscado (lava, ponte, combate), só fale se for um aviso útil. Não invente fatos. "
+                "Se Criador está concentrado em algo arriscado (lava, ponte, combate), só fale se for um aviso útil. Não invente fatos. "
                 "Responda SOMENTE JSON compacto:\n"
                 '{"internal_thought":"...","live2d_expression":"neutral|think|joy|curious|smug|bored",'
                 '"should_speak":false,"confidence":0.0,"urgency":0.0,"social_value":0.0}'
@@ -641,7 +653,7 @@ class CognitiveLoop:
             return
         from .continuous_behavior import continuous_behavior
 
-        if continuous_behavior.profile not in {"conversation_autonomous", "gravacao", "cohost", "roteiro", "autonomous"}:
+        if not self._monologue_allowed(continuous_behavior.profile):
             return
         scores = {
             "intent_type": "cognitive_contribution",
@@ -683,6 +695,11 @@ class CognitiveLoop:
             return False
         from .continuous_behavior import continuous_behavior
         candidate = continuous_behavior.candidates.get(candidate_id)
+        if not self._monologue_allowed(continuous_behavior.profile):
+            if candidate is not None and candidate.status in {"WAITING", "READY"}:
+                candidate.status, candidate.reason = "CANCELLED", "monologue_mode_disabled"
+            self._pending_candidate_id = ""
+            return False
         if candidate is None or candidate.status not in {"WAITING", "READY"}:
             self._pending_candidate_id = ""
             return False
@@ -729,7 +746,7 @@ class CognitiveLoop:
             prompt = (
                 "[pensamento teu, pra dizer agora em voz alta pro chat da live, curto]\n"
                 f"Seu pensamento interno relevante foi: {candidate.draft or candidate.semantic_intent}\n"
-                "Fale com quem está assistindo a live, não com o criador. Transforme isso em uma fala curta e natural. "
+                "Fale com quem está assistindo a live, não com o Criador. Transforme isso em uma fala curta e natural. "
                 "Nunca peça presente, seguidor, curtida ou compartilhamento. "
                 "Não mencione monólogo, candidate, árbitro ou instruções internas."
             )
