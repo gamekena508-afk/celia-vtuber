@@ -5,7 +5,16 @@ Baseada no [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
 
 > **Estado do projeto:** em desenvolvimento ativo. Parte dos recursos originais (integrações de jogos e bots) **não** está neste repositório. Veja [Limitações conhecidas](#limitações-conhecidas).
 >
-> **Cliente de voz V3 atualizado neste checkout local:** [Contrato público de geração com gate de biometria e seeds adaptativas](docs/CONTRATO-VOZ-V3-PUBLICO.md) (testes locais aprovados; requer Central IA privada executando a versão atualizada). O projeto público não inclui datasets, seedmap nem checkpoint de voz privados.
+> **Cliente de voz V3:** [Contrato público de geração com gate de biometria e seeds adaptativas](docs/CONTRATO-VOZ-V3-PUBLICO.md) (testes locais aprovados; requer Central IA privada executando a versão atualizada). O projeto público não inclui datasets, seedmap nem checkpoint de voz privados.
+
+## Atualização técnica — 01/12/2026
+
+- [Arquitetura atual e descobertas](https://gamekena508-afk.github.io/celia-vtuber/#atualizacao-20261201): Entrada → Workflow → Saída; arbitragem, contexto, fila de modelos, ferramentas autorizadas, fala e apresentação desacopladas.
+- V3: cliente OmniVoice de 10 passos, seeds adaptativas e verificação obrigatória; o cliente recusa resultado inferior ao corte atual de 0,62. Edge TTS permanece opção pública.
+- V4 vocal: seleção contextual de especialistas e revisão auditiva em pesquisa, sem ativação oficial. Replay de 20 casos não demonstrou ganho sobre V3; não houve síntese nova.
+- Na V02 de referência, 44 testes focados de resiliência de áudio passaram; OBS e sincronização física ainda não validados.
+- Corrigida a colisão de assets: prioridade do frontend e fallback de mídia em web/assets, com revalidação de cache.
+- Integrações privadas, motor de emoções por frase, modelos e dados vocais privados não fazem parte desta atualização pública.
 
 ## Isolamento de áudio
 

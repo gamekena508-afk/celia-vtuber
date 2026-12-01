@@ -234,8 +234,21 @@ class CORSStaticFiles(StarletteStaticFiles):
 
         if path.endswith(".js"):
             response.headers["Content-Type"] = "application/javascript"
+        if path in {"", "."} or path.endswith((".html", ".js", ".css")):
+            response.headers["Cache-Control"] = "no-cache"
 
         return response
+
+
+def build_project_assets(root):
+    """Serve the public frontend first; preserve independent web media."""
+    frontend = root / "frontend" / "assets"
+    web = root / "web" / "assets"
+    primary = frontend if frontend.is_dir() else web
+    assets = CORSStaticFiles(directory=str(primary))
+    if primary == frontend and web.is_dir():
+        assets.all_directories.append(str(web))
+    return assets
 
 
 class AvatarStaticFiles(CORSStaticFiles):
@@ -453,10 +466,10 @@ class WebSocketServer:
                 AvatarStaticFiles(directory="web/avatars"),
                 name="avatars",
             )
-        if Path("web/assets").is_dir():  # pastas ausentes (ex.: partes não publicadas) são ignoradas
+        if (scene_root / "frontend" / "assets").is_dir() or (scene_root / "web" / "assets").is_dir():  # pastas ausentes (ex.: partes não publicadas) são ignoradas
             self.app.mount(
                 "/assets",
-                CORSStaticFiles(directory="web/assets"),
+                build_project_assets(scene_root),
                 name="assets",
             )
         # Games are served by the existing Célia FastAPI process, never by a

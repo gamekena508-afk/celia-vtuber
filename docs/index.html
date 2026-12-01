@@ -139,7 +139,9 @@
   }
   load('./content.js', function () {
     if (!docsReady()) { fail(); return; }
-    load('./app.js', function () {}, fail, 0);
+    load('./architecture-20261201.js', function () {
+      load('./app.js', function () {}, fail, 0);
+    }, fail, 0);
   }, fail, 0);
 })();
 </script>

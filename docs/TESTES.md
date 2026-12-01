@@ -8,6 +8,12 @@ python -m pytest -q
 
 Use o `pytest-asyncio` instalado normalmente (não force `-p pytest_asyncio`). Dois arquivos podem passar de 2 minutos: `test_roteiro_interruption_route.py` e `test_tools.py`.
 
+## Atualização de 01/12/2026
+
+- 6 testes focados do pacote público aprovados: prioridade de assets, fallback de mídia, ausência da pasta opcional e contrato de voz V3 (incluindo rejeição abaixo de 0,62).
+- Validação do JavaScript da documentação nos cinco idiomas: 20 páginas por idioma, sem IDs duplicados; 7 seções na atualização técnica.
+- Não é uma nova execução da suíte completa nem homologação física de OBS, avatar ou áudio.
+
 ## Resultado medido em 22/11/2026 (arquivo por arquivo, Windows)
 
 - 210 arquivos de teste: **123 100% verdes**.

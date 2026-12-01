@@ -9,7 +9,7 @@ from celia.tts import production_voice
 from celia.tts.omnivoice_tts import TTSEngine, OmniVoiceSynthesisError
 
 
-def _engine(monkeypatch, tmp_path, *, approved=True):
+def _engine(monkeypatch, tmp_path, *, approved=True, similarity=0.72):
     reference=production_voice.REFERENCE_PATH
     engine=TTSEngine(model_path=production_voice.MODEL_PATH,
                      ref_audio=reference,ref_text=production_voice.REF_TEXT)
@@ -21,7 +21,7 @@ def _engine(monkeypatch, tmp_path, *, approved=True):
         def generate(self,channel,language,text,**kwargs):
             calls.append((channel,language,text,kwargs))
             return ({"status":"APPROVED","path":str(audio),"seed":8347423,
-                     "similarity_ecapa":0.72,"steps":10,"threshold":0.60,
+                     "similarity_ecapa":similarity,"steps":10,"threshold":0.62,
                      "attempts":2,"evaluations":[{"attempt":1,"approved":False},
                                                  {"attempt":2,"approved":True}]}
                     if approved else
@@ -56,6 +56,14 @@ def test_no_approved_audio_is_not_written_or_played(monkeypatch,tmp_path):
     records=list(tmp_path.rglob("*.run.json"))
     assert len(records)==1
     assert json.loads(records[0].read_text(encoding="utf-8"))["status"]=="error"
+
+
+def test_approved_but_below_current_gate_is_rejected(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    engine, calls = _engine(monkeypatch, tmp_path, similarity=0.61)
+    with pytest.raises(OmniVoiceSynthesisError, match="unverified voice"):
+        engine.generate_audio("Gate regression")
+    assert len(calls) == 1
 
 
 def test_production_policy_ten_steps_no_fixed_seed():

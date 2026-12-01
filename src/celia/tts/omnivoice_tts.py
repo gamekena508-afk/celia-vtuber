@@ -920,7 +920,7 @@ class TTSEngine(TTSInterface):
                 raise OmniVoiceSynthesisError(
                     "NO_APPROVED_AUDIO: nenhum dos quatro candidatos passou no ECAPA"
                 )
-            if result.get("steps") != 10 or result.get("similarity_ecapa", -1) < 0.60:
+            if result.get("steps") != 10 or result.get("similarity_ecapa", -1) < 0.62:
                 raise OmniVoiceSynthesisError("Central IA returned an unverified voice")
             waveform, rate = sf.read(result["path"], dtype="float32")
             if rate != self.sample_rate:
