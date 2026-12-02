@@ -127,3 +127,7 @@ Veja [docs/TESTES.md](docs/TESTES.md) para o que foi retirado e por quê.
 ## Licença
 
 MIT. Veja [LICENSE](LICENSE): mantém o aviso original do Open-LLM-VTuber e acrescenta o desta versão.
+
+## Arquitetura de referência — gravação e latência (01/12/2026)
+
+A referência privada de gravação usa GPT-6 Luna Low (0,20) e Minimal (0,55) em corrida por latência, com uma única resposta vencedora, e visão Gemini 3.5 Flash Lite → Gemini 3.1 Flash Lite Preview. Os 111 testes direcionados e três corridas sintéticas estão descritos no [site de documentação](https://gamekena508-afk.github.io/celia-vtuber/#atualizacao-20261201). A integração específica de gravação não faz parte do pacote público; a distribuição mantém seu próprio fluxo e configuração portátil.
