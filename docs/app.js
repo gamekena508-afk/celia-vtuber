@@ -463,6 +463,13 @@
     pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', lang);
     var code = el('code', null, String(text));
     code.className = 'language-' + lang.replace(/[^A-Za-z0-9_+-]/g, '');
+    // Keep original source text for copying; highlight.js escapes source before rendering tokens.
+    if (window.hljs && window.hljs.getLanguage(lang)) {
+      window.hljs.highlightElement(code);
+    }
+    var gutter = el('span', 'code-lines', String(text).split('\n').map(function (_, i) { return i + 1; }).join('\n'));
+    gutter.setAttribute('aria-hidden', 'true');
+    pre.appendChild(gutter);
     pre.appendChild(code);
     box.appendChild(head); box.appendChild(pre);
     return box;

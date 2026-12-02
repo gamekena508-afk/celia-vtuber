@@ -24,7 +24,8 @@
 })();
 </script>
 <link rel="icon" type="image/png" href="./assets/celia-icon.png">
-<link rel="stylesheet" href="./styles.css?v=20261202-docs">
+<link rel="stylesheet" href="./vendor/highlightjs/vs2015.min.css">
+<link rel="stylesheet" href="./styles.css?v=20261202-vscode">
 </head>
 <body>
 <a class="skip" href="#main" id="skip">Ir para o conteúdo</a>
@@ -87,6 +88,8 @@
 
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
+<script src="./vendor/highlightjs/highlight.min.js"></script>
+<script src="./vendor/highlightjs/powershell.min.js"></script>
 <script>
 /* bootstrap: content.js -> (DOCS preenchido) -> app.js; 2 novas tentativas só em erro de carga (rede/reset) */
 (function () {
@@ -140,7 +143,7 @@
   load('./content.js', function () {
     if (!docsReady()) { fail(); return; }
     load('./architecture-20261201.js?v=20261202-pet-resolution', function () {
-      load('./app.js?v=20261202-docs', function () {}, fail, 0);
+      load('./app.js?v=20261202-vscode', function () {}, fail, 0);
     }, fail, 0);
   }, fail, 0);
 })();

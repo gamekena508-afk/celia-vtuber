@@ -190,6 +190,18 @@ main { min-width: 0; outline: none; }
 pre { margin: 0; padding: 14px 16px; overflow-x: auto; font: .86rem/1.55 var(--mono); tab-size: 2; }
 pre code { font: inherit; white-space: pre; }
 
+/* Editor-style code panels, independent of the documentation theme. */
+.code { background: #1e1e1e; color: #d4d4d4; border-color: #3c3c3c; }
+.code-head { background: #252526; border-color: #3c3c3c; }
+.code-lang { color: #cccccc; letter-spacing: .035em; }
+.code .copy { background: #333333; color: #e7e7e7; border-color: #505050; text-transform: none; }
+.code .copy:hover, .code .copy:focus-visible { border-color: #007acc; }
+.code pre { display: flex; align-items: flex-start; padding: 12px 16px 14px 0; color: #d4d4d4; background: #1e1e1e; font: .86rem/1.6 var(--mono); }
+.code .code-lines { flex: 0 0 auto; min-width: 3.5ch; padding: 0 14px; text-align: right; white-space: pre; color: #858585; user-select: none; border-right: 1px solid #333333; margin-right: 14px; }
+.code pre code { display: block; flex: 1 0 auto; padding: 0; background: transparent; overflow: visible; }
+.code pre code.hljs { background: transparent; padding: 0; color: #d4d4d4; overflow: visible; }
+.code pre:focus-visible { outline: 2px solid #007acc; outline-offset: -2px; }
+
 /* callout compacto */
 .note, .callout { margin: 0 0 1.4rem; padding: 10px 14px 10px 16px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; background: var(--accent-soft); font-size: .95rem; }
 .note-title { margin: 0 0 2px; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); }
