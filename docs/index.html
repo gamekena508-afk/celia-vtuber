@@ -24,7 +24,7 @@
 })();
 </script>
 <link rel="icon" type="image/png" href="./assets/celia-icon.png">
-<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./styles.css?v=20261202-docs">
 </head>
 <body>
 <a class="skip" href="#main" id="skip">Ir para o conteúdo</a>
@@ -139,8 +139,8 @@
   }
   load('./content.js', function () {
     if (!docsReady()) { fail(); return; }
-    load('./architecture-20261201.js', function () {
-      load('./app.js', function () {}, fail, 0);
+    load('./architecture-20261201.js?v=20261202-docs', function () {
+      load('./app.js?v=20261202-docs', function () {}, fail, 0);
     }, fail, 0);
   }, fail, 0);
 })();

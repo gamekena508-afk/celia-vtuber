@@ -120,6 +120,8 @@ Veja [docs/TESTES.md](docs/TESTES.md) para o que foi retirado e por quê.
 
 ## Créditos
 
+- **Criação e manutenção da Célia:** [Julian-shin (@gamekena508-afk)](https://github.com/gamekena508-afk).
+
 - [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber), de Yi-Ting Chiu e colaboradores (licença MIT): base de servidor, cliente e arquitetura.
 - Modelo **Hiyori** e o runtime Cubism: Live2D Inc.
 - Licenças de bibliotecas de terceiros em `requirements.txt` e `uv.lock`.

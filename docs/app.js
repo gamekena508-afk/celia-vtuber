@@ -518,6 +518,17 @@
         root.appendChild(ul);
       }
       if (s.code) root.appendChild(codeBlock(s.code, s.language));
+      if (Array.isArray(s.images)) {
+        s.images.forEach(function (image) {
+          if (!image || !safeUrl(image.src)) return;
+          var fig = el('figure', 'doc-figure');
+          fig.appendChild(picture(image.src, 'doc-figure-image', image.alt || image.caption || '', {
+            lazy: true, onEmpty: function () { fig.remove(); }
+          }));
+          if (image.caption) fig.appendChild(el('figcaption', null, image.caption));
+          root.appendChild(fig);
+        });
+      }
       if (s.note) root.appendChild(callout(s.note));
       if (s.links && s.links.length) root.appendChild(linkList(s.links));
     });

@@ -315,3 +315,9 @@ pre code { font: inherit; white-space: pre; }
 .band-art img { filter: drop-shadow(0 12px 24px rgba(91, 108, 240, .20)); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media print { .top, .side, .toc, .scrim, .pager, .copy, .toc-inline, .foot { display: none !important; } .shell, .doc { display: block; padding: 0; } }
+
+/* Inline documentation illustrations: responsive, no cropping. */
+.doc-figure { margin: 1.15rem 0 1.6rem; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.doc-figure-image { display: block; }
+.doc-figure-image img { display: block; width: 100%; height: auto; object-fit: contain; }
+.doc-figure figcaption { padding: .75rem 1rem; font-size: .84rem; color: var(--muted); border-top: 1px solid var(--border); }
