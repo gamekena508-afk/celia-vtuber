@@ -45,7 +45,7 @@ A referência de voz pode ser configurada pela variável `CELIA_VOICE_REFERENCE_
 ## Recursos
 
 - Conversa por texto e voz, com histórico e persona configurável.
-- Avatar **Live2D** com expressões ligadas às emoções da conversa e modo **Pet** (o personagem sozinho na área de trabalho).
+- Avatar **Live2D** com expressões ligadas às emoções da conversa e modo **Pet** (o personagem sozinho na área de trabalho). A janela Electron nativa da referência privada oferece proporções adaptáveis e resoluções fixas; o Full HD físico foi verificado no Windows. O launcher nativo não integra esta distribuição; veja a documentação do site.
 - Ferramentas por **MCP** (busca, memória, enquetes, entre outras), ligadas por lista no `conf.yaml`.
 - Fila de modelos com reserva por provedor e controle de cota (`config/model_chains.yaml`).
 - Qualquer LLM com API compatível com a da OpenAI (Ollama, vLLM, LM Studio, provedores na nuvem).
