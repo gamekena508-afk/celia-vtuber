@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" role="img" aria-labelledby="title desc">
+<title id="title">ASR V5</title><desc id="desc">Two recognition engines feed aligned blocks, S04 and S02-B, then filter, completion and routing.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker></defs>
+<rect width="900" height="500" rx="20" fill="#101827"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle" fill="#e8f1ff">
+<text x="450" y="38" font-size="24" font-weight="700">Dual ASR V5</text>
+<g stroke="#64748b" stroke-width="2" fill="#1e293b">
+<rect x="345" y="55" width="210" height="44" rx="9"/>
+<rect x="130" y="131" width="250" height="52" rx="9"/><rect x="520" y="131" width="250" height="52" rx="9"/>
+<rect x="295" y="215" width="310" height="52" rx="9"/>
+<rect x="90" y="300" width="210" height="52" rx="9"/><rect x="345" y="300" width="210" height="52" rx="9"/><rect x="600" y="300" width="210" height="52" rx="9"/>
+<rect x="320" y="385" width="260" height="48" rx="9" stroke="#38bdf8"/><rect x="345" y="449" width="210" height="35" rx="9" stroke="#34d399"/>
+</g>
+<g font-size="16"><text x="450" y="83">Audio</text><text x="255" y="154">Parakeet</text><text x="255" y="174" font-size="12">Local</text><text x="645" y="154">Web Speech API</text><text x="645" y="174" font-size="12">Browser</text><text x="450" y="237">Alignment / Divergence</text><text x="450" y="256" font-size="12">D = edit distance / max length</text><text x="195" y="322">S04 + S02-B</text><text x="195" y="342" font-size="12">Cross-transcription</text><text x="450" y="322">Anti-hallucination</text><text x="450" y="342" font-size="12">Observed tokens</text><text x="705" y="322">Completion</text><text x="705" y="342" font-size="12">Browser tokens</text><text x="450" y="414">Router / Fallback</text><text x="450" y="472">Célia</text></g>
+</g>
+<g fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"><path d="M400 99V114H255V131"/><path d="M500 99V114H645V131"/><path d="M255 183V200H375V215"/><path d="M645 183V200H525V215"/><path d="M450 267V282H195V300"/><path d="M300 326H345"/><path d="M555 326H600"/><path d="M705 352V370H450V385"/><path d="M450 433V449"/></g></svg>
