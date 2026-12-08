@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Enquete 3D — Célia Natalina (Minecraft)</title>
+  <meta name="description" content="Gire em 360° todas as versões 3D da Célia Natalina, veja fotos reais dentro do Minecraft e vote na sua favorita com placar ao vivo!">
+  <meta name="theme-color" content="#e8c547">
+
+  <!-- Open Graph / Discord Embed -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Enquete 3D — Qual é a melhor Célia Natalina?">
+  <meta property="og:description" content="Gire em 360° no celular ou PC (V3, V4 e V5), veja fotos reais dentro do Minecraft e vote no placar ao vivo!">
+  <meta property="og:url" content="https://gamekena508-afk.github.io/celia-vtuber/natal/">
+  <meta property="og:image" content="https://gamekena508-afk.github.io/celia-vtuber/natal/assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Enquete 3D — Célia Natalina (Minecraft)">
+  <meta name="twitter:description" content="Gire as 3 versões 3D da Célia Natalina em 360°, veja no Minecraft e vote na melhor!">
+  <meta name="twitter:image" content="https://gamekena508-afk.github.io/celia-vtuber/natal/assets/og-preview.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="kicker">ENQUETE INTERATIVA · MINECRAFT 3D</span>
+        <h1 class="main-title">CÉLIA NATALINA 3D</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="live-pill" id="livePill" title="Total de votos computados">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="liveModeLabel">Ao vivo</span>
+          <span class="sep">·</span>
+          <strong id="totalVotesTop">0 votos</strong>
+        </div>
+
+        <div class="mode-switch" role="group" aria-label="Alternar entre modelo 3D e fotos no Minecraft">
+          <button class="mode-btn active" id="btnMode3d" data-stage-mode="3d" type="button" aria-pressed="true">
+            3D 360°
+          </button>
+          <button class="mode-btn" id="btnModeMc" data-stage-mode="mc" type="button" aria-pressed="false">
+            No Minecraft
+          </button>
+        </div>
+
+        <button class="pill-btn" id="btnCompareToggle" type="button" aria-pressed="false">
+          Comparar as 3
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- PALCO 3D INTERATIVO + FOTOS REAIS NO MINECRAFT -->
+      <section class="stage-panel" aria-label="Visualizador 3D e fotos no Minecraft">
+        <div class="version-tabs" role="tablist" aria-label="Escolher versão 3D para visualizar">
+          <button class="vtab active" data-view="v3" role="tab" aria-selected="true" type="button">
+            <span class="vtab-name">Natal V3</span>
+            <span class="vtab-meta">55 peças</span>
+          </button>
+          <button class="vtab" data-view="v4" role="tab" aria-selected="false" type="button">
+            <span class="vtab-name">Natal V4</span>
+            <span class="vtab-meta">242 peças</span>
+          </button>
+          <button class="vtab" data-view="v5" role="tab" aria-selected="false" type="button">
+            <span class="vtab-name">Natal V5</span>
+            <span class="vtab-meta">2.066 cuboides</span>
+          </button>
+          <button class="vtab vtab-compare" data-view="compare" role="tab" aria-selected="false" type="button">
+            <span class="vtab-name">3 Juntas</span>
+            <span class="vtab-meta">360° e Minecraft</span>
+          </button>
+        </div>
+
+        <!-- MODO 1: CANVAS 3D INTERATIVO -->
+        <div class="canvas-shell" id="canvasShell">
+          <canvas id="viewport" aria-label="Modelo 3D da Célia Natalina — arraste para girar"></canvas>
+
+          <div class="hud-top-left" id="activeModelBadge">
+            <span class="hud-title" id="hudTitle">NATAL V3</span>
+            <span class="hud-sub" id="hudSub">55 peças · Atlas 128×128</span>
+          </div>
+
+          <!-- Atalho visual direto para as fotos reais no Minecraft -->
+          <button class="hud-mc-chip" id="btnQuickMc" type="button" title="Ver fotos reais desta versão dentro do Minecraft">
+            <img id="quickMcThumb" src="assets/minecraft/v3-frente.webp" alt="Prévia no Minecraft">
+            <span class="hud-mc-text">
+              <strong>No Minecraft</strong>
+              <small id="quickMcCount">3 fotos reais</small>
+            </span>
+          </button>
+
+          <div class="hud-hint" id="touchHint">
+            Arraste para girar 360° · Pinça ou scroll para zoom
+          </div>
+
+          <!-- Rótulos projetados em 3D no modo Comparar as 3 -->
+          <div class="compare-labels" id="compareLabels" hidden>
+            <button class="float-tag" id="tag-v3" data-focus="v3" type="button">V3</button>
+            <button class="float-tag" id="tag-v4" data-focus="v4" type="button">V4</button>
+            <button class="float-tag" id="tag-v5" data-focus="v5" type="button">V5</button>
+          </div>
+
+          <div class="stage-loader" id="stageLoader">
+            <div class="spinner"></div>
+            <span>Carregando modelos 3D...</span>
+          </div>
+        </div>
+
+        <!-- MODO 2: GALERIA REAL DENTRO DO MINECRAFT 1.21.10 -->
+        <div class="mc-shell" id="mcShell" hidden>
+          <!-- Visualização individual (1 versão em destaque + miniaturas) -->
+          <div class="mc-single" id="mcSingle">
+            <div class="mc-hero-wrap">
+              <img id="mcHeroImg" src="assets/minecraft/v3-frente.webp" alt="Célia Natalina dentro do Minecraft">
+              <div class="mc-hero-caption">
+                <strong id="mcHeroTitle">NATAL V3 — FRENTE NO MINECRAFT</strong>
+                <span id="mcHeroSub">Captura real in-game (Minecraft Java 1.21.10 · NoFigura)</span>
+              </div>
+              <button class="mc-zoom-btn" id="btnMcZoom" type="button">Ampliar</button>
+            </div>
+            <div class="mc-thumbs" id="mcThumbs" aria-label="Escolher foto no Minecraft"></div>
+          </div>
+
+          <!-- Visualização comparativa (V3, V4 e V5 lado a lado no Minecraft) -->
+          <div class="mc-compare" id="mcCompare" hidden>
+            <div class="mc-compare-bar">
+              <span class="mc-compare-title">Comparação real dentro do Minecraft 1.21.10</span>
+              <div class="ctrl-group" id="mcCompareAngles">
+                <button class="ctrl-btn active" data-mc-angle="frente" type="button">Frente</button>
+                <button class="ctrl-btn" data-mc-angle="costas" type="button">Costas</button>
+                <button class="ctrl-btn" data-mc-angle="andando" type="button">Andando</button>
+              </div>
+            </div>
+            <div class="mc-compare-grid" id="mcCompareGrid"></div>
+          </div>
+        </div>
+
+        <!-- CONTROLES DO PALCO 3D -->
+        <div class="stage-controls" id="controls3d">
+          <div class="ctrl-group" aria-label="Ângulos rápidos de câmera">
+            <button class="ctrl-btn" data-cam="front" type="button">Frente</button>
+            <button class="ctrl-btn" data-cam="threeq" type="button">3/4</button>
+            <button class="ctrl-btn" data-cam="side" type="button">Lateral</button>
+            <button class="ctrl-btn" data-cam="back" type="button">Costas</button>
+            <button class="ctrl-btn active" id="btnAutoSpin" type="button" aria-pressed="true">Girar</button>
+            <button class="ctrl-btn" id="btnResetCam" type="button">Resetar</button>
+          </div>
+
+          <div class="ctrl-group ctrl-acc" id="accessoryBar" aria-label="Alternar acessórios do modelo"></div>
+        </div>
+
+        <!-- CONTROLES DO MODO MINECRAFT -->
+        <div class="stage-controls" id="controlsMc" hidden>
+          <span class="mc-foot-note">Fotos reais tiradas com F2 dentro do Minecraft Java 1.21.10 (toque na foto para ampliar)</span>
+          <button class="ctrl-btn active" id="btnBackTo3d" type="button">Voltar para o 3D 360°</button>
+        </div>
+      </section>
+
+      <!-- PAINEL DE VOTAÇÃO E PLACAR AO VIVO -->
+      <aside class="vote-panel" aria-label="Votação e placar ao vivo">
+        <div class="panel-head">
+          <div class="section-title">
+            <span class="diamond" aria-hidden="true">◆</span>
+            <h2>PLACAR &amp; VOTAÇÃO</h2>
+          </div>
+          <span class="panel-note" id="voteStatusNote">Gire em 3D, veja no Minecraft e vote na sua favorita</span>
+        </div>
+
+        <div class="vote-cards" id="voteCards">
+          <article class="vcard active" data-version="v3">
+            <div class="vcard-top">
+              <div class="vcard-info">
+                <h3 class="vcard-title">Natal V3</h3>
+                <span class="vcard-spec">55 peças · Atlas 128×128</span>
+              </div>
+              <div class="vcard-stats">
+                <strong class="vcard-pct" id="pct-v3">0%</strong>
+                <span class="vcard-count" id="cnt-v3">0 votos</span>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="bar-v3" style="width: 0%"></div>
+            </div>
+            <div class="vcard-actions">
+              <button class="btn-inspect" data-inspect="v3" type="button">Ver V3</button>
+              <button class="btn-vote" data-vote="v3" type="button">Votar na V3</button>
+            </div>
+          </article>
+
+          <article class="vcard" data-version="v4">
+            <div class="vcard-top">
+              <div class="vcard-info">
+                <h3 class="vcard-title">Natal V4</h3>
+                <span class="vcard-spec">242 peças · Atlas 256×256</span>
+              </div>
+              <div class="vcard-stats">
+                <strong class="vcard-pct" id="pct-v4">0%</strong>
+                <span class="vcard-count" id="cnt-v4">0 votos</span>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="bar-v4" style="width: 0%"></div>
+            </div>
+            <div class="vcard-actions">
+              <button class="btn-inspect" data-inspect="v4" type="button">Ver V4</button>
+              <button class="btn-vote" data-vote="v4" type="button">Votar na V4</button>
+            </div>
+          </article>
+
+          <article class="vcard" data-version="v5">
+            <div class="vcard-top">
+              <div class="vcard-info">
+                <h3 class="vcard-title">Natal V5</h3>
+                <span class="vcard-spec">2.066 cuboides · Atlas 512×512</span>
+              </div>
+              <div class="vcard-stats">
+                <strong class="vcard-pct" id="pct-v5">0%</strong>
+                <span class="vcard-count" id="cnt-v5">0 votos</span>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="bar-v5" style="width: 0%"></div>
+            </div>
+            <div class="vcard-actions">
+              <button class="btn-inspect" data-inspect="v5" type="button">Ver V5</button>
+              <button class="btn-vote" data-vote="v5" type="button">Votar na V5</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="my-vote-banner" id="myVoteBanner" hidden>
+          <span class="check-icon" aria-hidden="true">✓</span>
+          <span id="myVoteText">Seu voto foi registrado!</span>
+        </div>
+
+        <div class="panel-footer">
+          <button class="util-btn" id="btnRefresh" type="button">Atualizar placar</button>
+          <button class="util-btn" id="btnShare" type="button">Copiar link</button>
+        </div>
+
+        <div class="local-test-bar" id="localTestBar" hidden>
+          <span>Modo teste local (não altera placar público)</span>
+          <button class="reset-test-btn" id="btnResetLocalVotes" type="button">Zerar teste</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- LIGHTBOX DE AMPLIACAO EM TELA CHEIA -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada no Minecraft" hidden>
+    <div class="lightbox-inner">
+      <div class="lightbox-top">
+        <span class="lightbox-caption" id="lightboxCaption">Natal V5 — Frente no Minecraft</span>
+        <button class="lightbox-close" id="btnLightboxClose" type="button" aria-label="Fechar">Fechar ✕</button>
+      </div>
+      <div class="lightbox-stage">
+        <button class="lb-nav" id="btnLbPrev" type="button" aria-label="Foto anterior">‹</button>
+        <img id="lightboxImg" src="" alt="Foto ampliada dentro do Minecraft">
+        <button class="lb-nav" id="btnLbNext" type="button" aria-label="Próxima foto">›</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
