@@ -31,3 +31,7 @@ Teste com consumidor conversacional, gerenciador de síntese e confirmação de 
 Na referência, 120 testes Python direcionados e dois testes JavaScript foram aprovados. Três testes de perfis operacionais da suíte ampliada falharam também com o pipeline desativado. A revisão isolada do conjunto de mudanças destinado ao commit passou em 55 testes. Esses resultados não significam que todos os testes do projeto estejam aprovados.
 
 A validação de latência com serviços e dispositivos reais permanece pendente. Não extrapolar os ganhos do benchmark controlado para produção. A síntese vocal, a reprodução exclusiva e a carga acumulada ainda podem impor espera.
+
+## Evolução V4–V6 (10/12/2026)
+
+Veja a [arquitetura V6 e os benchmarks comparativos](CONVERSATION-V6-REFERENCE.md). O escopo público continua documental.

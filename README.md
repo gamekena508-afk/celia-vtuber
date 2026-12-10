@@ -20,6 +20,10 @@ Baseada no [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
 - Parakeet V3 ONNX INT8: 12/12 áudios PT; WER 5,10% versus 15,92% do motor anterior, medianas 428/260 ms. Validação de referência, não instalação automática no pacote público.
 - Triagem cognitiva: 9/17 respostas válidas; nenhum novo candidato homologado. 112 testes direcionados aprovados na referência. A sincronização pública é parcial e preserva sua configuração genérica; recarga oficial e validação física permanecem pendentes.
 
+## Conversação V6 — 10/12/2026
+
+- [Arquitetura de referência e benchmark V6](docs/CONVERSATION-V6-REFERENCE.md): streaming seletivo, agrupamento FIFO e resultados reais em ambiente isolado. O pipeline ainda não foi portado para o runtime público.
+
 ## Streaming por frases - 09/12/2026
 
 - [Arquitetura de referencia e benchmark controlado](docs/STREAMING-PIPELINE-REFERENCE.md): sobreposicao de geracao textual, sintese e reproducao; resultados medidos em teste com modelos e player simulados. O pipeline de referencia ainda nao foi incorporado ao pacote publico.
