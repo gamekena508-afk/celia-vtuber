@@ -39,7 +39,10 @@ def test_caixas_so_leem_o_stream_existente_e_ligam_sozinhas_como_o_debug_flow():
     assert 'debugboxes") === "0"' in codigo
 
 
-def test_index_carrega_as_caixas_com_versao_para_invalidar_cache():
+def test_index_carrega_inspector_sem_overlays_com_versao():
     html = INDEX.read_text(encoding="utf-8")
-    assert re.search(r'celia-debug-boxes\.js\?v=[\w-]+', html)
+    assert not re.search(r'celia-debug-boxes\.js\?v=[\w-]+', html)
+    assert not re.search(r'celia-caixotes-palco\.js\?v=[\w-]+', html)
+    assert re.search(r'celia-inspector-cli\.js\?v=[\w-]+', html)
+    assert re.search(r'celia-inspector-cli\.css\?v=[\w-]+', html)
     assert re.search(r'celia-visao-frame\.js\?v=visao[\w-]+', html)
