@@ -1038,6 +1038,7 @@ def select_modules(
     return selected
 
 
+@prompt_loader.observe_module_context
 def build_module_context(
     user_message: str,
     human_name: str = "",

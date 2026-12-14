@@ -19,6 +19,9 @@ from typing import Any, Callable, Deque, Dict, Optional, TypeVar
 _MAX_EVENTS = 2_000
 _MAX_METADATA_VALUE_LENGTH = 96
 _SAFE_METADATA_KEYS = {
+    "cache_version", "cache_enabled", "cache_prepare_ms", "cache_entries",
+    "cache_hits", "cache_misses", "cache_file_reads", "cache_invalidations",
+    "cache_unavailable", "cache_evictions", "cache_unstable",
     "bank_resultado", "bank_ativo_id", "audio_reused", "tts_avoided",
     "latency_saved_ms", "bank_playback",
     "entrypoint",
