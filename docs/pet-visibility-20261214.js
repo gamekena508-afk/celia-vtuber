@@ -1,0 +1,13 @@
+(function(){
+const copy={
+"pt-BR":["Pet V03.6 — Ocultar e restaurar (14/12/2026)","Ctrl + Shift + Espaço alterna a visibilidade do Pet nativo sem encerrar a sessão.","Ctrl + Espaço: interagir. Ctrl + Esc: fechar. Ctrl + Alt: ajustar legenda.","A restauração não rouba o foco; a recuperação do renderizador respeita a ocultação manual. A prioridade de áudio existente não é alterada.","Implementação privada: testes isolados de visibilidade e isolamento de mídia passaram; 21 testes Python passaram e dois contratos anteriores de geometria falharam. Atalho físico e continuidade sonora pendentes de homologação. O lançador nativo não é distribuído neste repositório."],
+"en":["Pet V03.6 — Hide and restore (Dec 14, 2026)","Ctrl + Shift + Space toggles the native Pet visibility without ending the session.","Ctrl + Space: interact. Ctrl + Esc: close. Ctrl + Alt: adjust subtitles.","Restoration does not steal focus; renderer recovery respects manual hiding. Existing audio priority is unchanged.","Private implementation: isolated visibility and media isolation tests passed; 21 Python tests passed and two existing geometry contracts failed. Physical shortcut and sound continuity remain unverified. The native launcher is not distributed in this repository."],
+"es":["Pet V03.6 — Ocultar y restaurar (14/12/2026)","Ctrl + Shift + Espacio alterna la visibilidad del Pet nativo sin cerrar la sesión.","Ctrl + Espacio: interactuar. Ctrl + Esc: cerrar. Ctrl + Alt: ajustar subtítulos.","La restauración no roba el foco; la recuperación del renderizador respeta la ocultación manual. No cambia la prioridad de audio.","Implementación privada: pruebas aisladas de visibilidad y aislamiento multimedia aprobadas; 21 pruebas Python aprobadas y dos contratos anteriores de geometría fallidos. Atajo físico y continuidad sonora pendientes. El lanzador nativo no se distribuye en este repositorio."],
+"ja":["Pet V03.6 — 非表示と復元（2026年12月14日）","Ctrl + Shift + Space でセッションを終了せずにネイティブ Pet の表示を切り替える。","Ctrl + Space：操作。Ctrl + Esc：終了。Ctrl + Alt：字幕調整。","復元時にフォーカスを奪わず、レンダラー復旧時も手動非表示を維持する。既存の音声優先順位は変更しない。","非公開実装の表示・メディア分離テストに合格。Python 21件合格、既存の形状契約2件失敗。実機ショートカットと音声継続は未確認。ネイティブランチャーは本リポジトリで配布しない。"],
+"zh-CN":["Pet V03.6 — 隐藏与恢复（2026年12月14日）","Ctrl + Shift + 空格切换原生 Pet 可见性，不结束会话。","Ctrl + 空格：交互。Ctrl + Esc：关闭。Ctrl + Alt：调整字幕。","恢复时不抢占焦点；渲染器恢复遵守手动隐藏状态。不改变现有音频优先级。","私有实现的可见性和媒体隔离测试通过；21项 Python 测试通过，2项既有几何契约失败。实际快捷键与声音连续性尚待验证。本仓库不分发原生启动器。"]
+};
+for(const [locale,t] of Object.entries(copy)){
+ const page=window.CELIA_DOCS[locale]?.pages.find(p=>p.id==="pet");
+ if(page)page.sections.push({title:t[0],text:t[1],items:t.slice(2),links:[{label:"Technical reference (PT-BR)",url:"./PET-VISIBILITY-V036-REFERENCE.md"}]});
+}
+})();
