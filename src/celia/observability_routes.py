@@ -208,6 +208,22 @@ def _require_loopback(request: Request) -> None:
 def init_observability_routes(context=None) -> APIRouter:
     router = APIRouter(prefix="/debug/observability", tags=["observability"])
 
+    @router.get("/omnivoice-status")
+    async def omnivoice_status(request: Request):
+        _require_loopback(request)
+        def probe():
+            import urllib.request
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8002/health", timeout=1.0) as response:
+                    data = json.load(response)
+                fields = ("lifecycle_version", "worker_state", "ready", "engine_loaded",
+                          "startup_id", "startup_timing_ms", "load_count",
+                          "warmup_attempts", "startup_error")
+                return {"available": True, **{k: data[k] for k in fields if k in data}}
+            except Exception:
+                return {"available": False, "worker_state": "UNREACHABLE"}
+        return await asyncio.to_thread(probe)
+
     @router.get("/runtime")
     async def runtime(request: Request):
         _require_loopback(request)
@@ -284,25 +300,53 @@ def init_observability_routes(context=None) -> APIRouter:
         return {
             "available": True,
             "latest_sequence": observability.latest_sequence(),
+            "stream_id": observability.stream_id,
+            "journal_enabled": observability.journal is not None,
+            "journal_enqueue_losses": observability.archive_watermark()[2],
             "events": observability.snapshot(max(0, after)),
         }
 
-    @router.get("/events")
-    async def events(request: Request, after: int = 0):
+    @router.get("/export")
+    async def export_session(request: Request):
         _require_loopback(request)
-        last_sequence = max(0, after)
+        generation, through, _ = observability.archive_watermark()
+        journal = observability.journal
+        if journal is None:
+            raise HTTPException(status_code=503, detail="Inspector journal disabled")
+        flushed = await asyncio.to_thread(journal.flush)
+        return StreamingResponse(journal.export_json(generation, through, flushed),
+            media_type="application/json", headers={"Content-Disposition": "attachment; filename=celia-inspector-session.json", "Cache-Control":"no-store"})
+
+    @router.get("/events")
+    async def events(request: Request, after: int = 0, stream_id: str = ""):
+        _require_loopback(request)
 
         async def stream() -> AsyncIterator[str]:
-            nonlocal last_sequence
-            while not await request.is_disconnected():
-                pending = observability.snapshot(last_sequence)
-                for event in pending:
-                    last_sequence = event["sequence"]
-                    payload = json.dumps(event, separators=(",", ":"))
-                    yield f"id: {last_sequence}\nevent: trace\ndata: {payload}\n\n"
-                if not pending:
-                    yield ": keepalive\n\n"
-                await asyncio.sleep(0.25)
+            wake = observability.subscribe()
+            generation = observability.stream_id
+            last_sequence = max(0, after) if not stream_id or stream_id == generation else 0
+            if last_sequence > observability.latest_sequence():
+                last_sequence = 0
+            try:
+                yield "event: stream-ready\ndata: " + json.dumps({"stream_id": generation, "after": last_sequence}) + "\n\n"
+                while not await request.is_disconnected():
+                    # Clear before snapshot: a concurrent insertion after this point wakes us.
+                    wake.clear()
+                    if generation != observability.stream_id:
+                        generation = observability.stream_id
+                        last_sequence = 0
+                        yield "event: stream-ready\ndata: " + json.dumps({"stream_id": generation, "after": 0}) + "\n\n"
+                    pending = observability.snapshot(last_sequence)
+                    for event in pending:
+                        last_sequence = event["sequence"]
+                        payload = json.dumps(event, separators=(",", ":"))
+                        yield f"id: {last_sequence}\nevent: trace\ndata: {payload}\n\n"
+                    try:
+                        await asyncio.wait_for(wake.wait(), timeout=5.0)
+                    except asyncio.TimeoutError:
+                        yield ": keepalive\n\n"
+            finally:
+                observability.unsubscribe(wake)
 
         return StreamingResponse(
             stream(),

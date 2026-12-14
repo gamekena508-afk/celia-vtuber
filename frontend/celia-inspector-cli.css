@@ -5,7 +5,7 @@
 .ci-panel[hidden]{display:none!important}
 .ci-button{cursor:pointer;color:#cbd2dc;background:transparent;border:1px solid transparent;border-radius:4px;padding:4px 6px;flex-shrink:0}
 .ci-button:hover,.ci-button:focus-visible{background:#31353a;border-color:#5b626b}
-.ci-toggle{position:absolute;left:0;top:50%;transform:translateY(-50%);width:24px;padding:0;font:20px/2 sans-serif;z-index:2}
+.ci-toggle,.ci-toggle:hover,.ci-toggle:active,.ci-toggle:focus,.ci-toggle:focus-visible{position:absolute;left:0;top:0;width:24px;height:100%;padding:0;display:flex;align-items:center;justify-content:center;background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;outline:none;color:rgba(255,255,255,.7);z-index:2;appearance:none;cursor:pointer}.ci-toggle:hover,.ci-toggle:focus-visible{color:#fff}.ci-toggle svg{width:16px;height:16px;display:block;pointer-events:none}
 .ci-resize{position:absolute;left:0;top:0;bottom:0;width:5px;cursor:ew-resize;touch-action:none;z-index:3}
 .ci-closed .ci-resize{display:none}
 .ci-header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 8px;border-bottom:1px solid #30353a}
@@ -22,3 +22,5 @@
 [data-celia-media="collapsed"] [role="tabpanel"]{display:none!important}
 [data-celia-chat-host]{flex:1;min-height:0}
 @media(max-width:767px){.celia-inspector-host{position:absolute;right:0;top:0;height:100%;z-index:20}.ci-panel{padding-left:20px}}
+
+.ci-list{position:relative;overflow-anchor:none}.ci-event[hidden]{display:none!important}

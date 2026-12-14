@@ -54,6 +54,7 @@ from ...core.repeticao import calcular_evidencia_repeticao
 from ...core import direct_address, vision_triggers
 from ...core.visual_context import human_text, sensor_context, asks_current_visual, requested_identity, EVIDENCE_RULES, visual_relevant, identity_context, identity_user_evidence, current_visual_messages, visual_user_evidence
 from ...core.observability import observability
+from ...core.conversation_fast_path import spoken_joke, recent_recall_available
 from ...core.speaker_identity import long_identity_blocks
 from ...core.tool_authorization import PUBLIC_EXTERNAL_TOOL_NAMES
 from ...core.training_trace import training_trace
@@ -2527,6 +2528,8 @@ class BasicMemoryAgent(AgentInterface):
     }
 
     def _detect_intents(self, user_text: str) -> set:
+        if spoken_joke(user_text):
+            return set()
         plain = self._plain_text(user_text)
         intents = set()
         for intent, kws in self._INTENT_KEYWORDS.items():
@@ -4675,6 +4678,30 @@ class BasicMemoryAgent(AgentInterface):
                         and (not _visual_result or _visual_age is None or _visual_age > 15)):
                     has_tool = True
                     primary_tool_intent = "vision"
+
+                # Recent recall is already in the actual model input. Do not expose
+                # persistent memory tools merely because the user says 'lembra'.
+                # Never bypass an explicit tool, visual request or game operation.
+                fast_path_reason = "none"
+                if (not is_public_external and not input_data.images
+                        and not forced_system_tool and not _jev_ficha_turn
+                        and primary_tool_intent in (None, "memoria")
+                        and secondary_tool_intents <= {"memoria"}
+                        and recent_recall_available(user_text, current_session_before_turn,
+                                                    messages, input_speaker)):
+                    has_tool = False
+                    primary_tool_intent = None
+                    secondary_tool_intents = set()
+                    fast_path_reason = "recent_context_present"
+                elif (not input_data.images and not forced_system_tool
+                        and not has_tool and not secondary_tool_intents
+                        and spoken_joke(user_text)):
+                    fast_path_reason = "spoken_joke"
+                if fast_path_reason != "none":
+                    observability.emit("conversation_fast_path", "router.tools", "ok", {
+                        "reason": fast_path_reason,
+                        "turn_id": str((input_data.metadata or {}).get("turn_id") or ""),
+                    })
 
                 active_llm = self._llm
                 if self._use_mcpp and has_tool and hasattr(self, "_tool_llm") and self._tool_llm is not None:

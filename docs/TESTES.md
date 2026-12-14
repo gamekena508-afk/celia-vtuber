@@ -8,6 +8,12 @@ python -m pytest -q
 
 Use o `pytest-asyncio` instalado normalmente (não force `-p pytest_asyncio`). Dois arquivos podem passar de 2 minutos: `test_roteiro_interruption_route.py` e `test_tools.py`.
 
+## Atualização V04.4 — 14/12/2026
+
+- 37 testes direcionados passaram no checkout público (roteamento, telemetria, cache, aquecimento, descoberta MCP e journal do Inspector).
+- Sintaxe JavaScript verificada e conteúdo V04.4 presente em Diagnóstico, Voz e Lançamento nos cinco idiomas.
+- Não é homologação acústica na GPU, benchmark de latência completo nem execução da suíte integral. [Referência técnica](LATENCY-V044-REFERENCE.md).
+
 ## Atualização de 01/12/2026
 
 - 6 testes focados do pacote público aprovados: prioridade de assets, fallback de mídia, ausência da pasta opcional e contrato de voz V3 (incluindo rejeição abaixo de 0,62).

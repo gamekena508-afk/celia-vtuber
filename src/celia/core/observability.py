@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import functools
+import os
+from pathlib import Path
+from .observability_journal import ObservabilityJournal
 import re
 import threading
 import time
@@ -19,11 +22,19 @@ from typing import Any, Callable, Deque, Dict, Optional, TypeVar
 _MAX_EVENTS = 2_000
 _MAX_METADATA_VALUE_LENGTH = 96
 _SAFE_METADATA_KEYS = {
+    "voice_seed", "seed_role", "conditioning_hit",
+    "prompt_tokens", "completion_tokens", "cached_tokens", "estimated_completion_tokens", "model_used", "token_count_source", "voice_attempt_reason",
+    "worker_state", "worker_startup_id", "worker_load_count", "warmup_attempts", "lifecycle_version", "worker_reason",
+    "voice_run_id", "tts_stage", "voice_round", "attempts", "voice_attempt_approved",
     "cache_version", "cache_enabled", "cache_prepare_ms", "cache_entries",
     "cache_hits", "cache_misses", "cache_file_reads", "cache_invalidations",
     "cache_unavailable", "cache_evictions", "cache_unstable",
     "bank_resultado", "bank_ativo_id", "audio_reused", "tts_avoided",
     "latency_saved_ms", "bank_playback",
+    "phrase_index", "queue_size", "expected_sequence", "buffered_count",
+    "call_id", "provider_role", "prompt_chars", "estimated_prompt_tokens",
+    "elapsed_ms", "synthesis_ms", "audio_duration_ms", "attempt", "status_code",
+    "prompt_token_count_source", "client_mode", "hold_ms",
     "entrypoint",
     "source",
     "input_kind",
@@ -96,6 +107,8 @@ def _safe_metadata(metadata: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     for key, value in (metadata or {}).items():
         if key not in _SAFE_METADATA_KEYS:
             continue
+        if key in {"prompt_tokens", "completion_tokens", "cached_tokens", "estimated_prompt_tokens", "estimated_completion_tokens"} and (type(value) is not int or value < 0):
+            continue
         if isinstance(value, bool):
             safe[key] = value
         elif isinstance(value, int):
@@ -103,7 +116,7 @@ def _safe_metadata(metadata: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         elif isinstance(value, float):
             safe[key] = round(value, 3)
         elif isinstance(value, str):
-            safe[key] = value[:_MAX_METADATA_VALUE_LENGTH]
+            safe[key] = re.sub(r"Bearer\s+[^\s]+|(?:sk-|gsk_|ghp_|github_pat_|xai-|hf_)[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}", "[redacted]", value, flags=re.I)[:_MAX_METADATA_VALUE_LENGTH]
     return safe
 
 
@@ -223,10 +236,31 @@ class Trace(AbstractContextManager["Trace"]):
 class ObservabilityRecorder:
     """A process-local event ring. Tracing must never interrupt Célia's work."""
 
-    def __init__(self, max_events: int = _MAX_EVENTS) -> None:
+    def __init__(self, max_events: int = _MAX_EVENTS, journal=None) -> None:
+        self.journal = journal
+        self._journal_enqueue_losses = 0
         self._events: Deque[Dict[str, Any]] = deque(maxlen=max_events)
         self._lock = threading.Lock()
         self._sequence = 0
+        self.stream_id = uuid.uuid4().hex
+        self._subscribers: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
+
+    def subscribe(self) -> asyncio.Event:
+        event = asyncio.Event()
+        with self._lock:
+            self._subscribers.add((asyncio.get_running_loop(), event))
+        return event
+
+    def unsubscribe(self, event: asyncio.Event) -> None:
+        with self._lock:
+            self._subscribers = {pair for pair in self._subscribers if pair[1] is not event}
+
+    def _notify_locked(self) -> None:
+        for loop, wake in tuple(self._subscribers):
+            try:
+                loop.call_soon_threadsafe(wake.set)
+            except RuntimeError:
+                self._subscribers.discard((loop, wake))
 
     def trace(self, entrypoint: str, metadata: Optional[Dict[str, Any]] = None) -> Trace:
         return Trace(self, entrypoint, metadata)
@@ -263,7 +297,14 @@ class ObservabilityRecorder:
                 }
                 if event["span_id"] == event["parent_span_id"]:
                     event["parent_span_id"] = None
+                event["module"] = event["node_id"]
+                for key in ("turn_id", "speech_id", "source"):
+                    if event["metadata"].get(key):
+                        event[key] = event["metadata"][key]
                 self._events.append(event)
+                if self.journal is not None and not self.journal.append(self.stream_id, event):
+                    self._journal_enqueue_losses += 1
+                self._notify_locked()
                 return dict(event)
         except Exception:
             return None
@@ -297,7 +338,14 @@ class ObservabilityRecorder:
                     "duration_ms": max(0, int(duration_ms)) if duration_ms is not None else None,
                     "metadata": _safe_metadata(metadata),
                 }
+                event["module"] = event["node_id"]
+                for key in ("turn_id", "speech_id", "source"):
+                    if event["metadata"].get(key):
+                        event[key] = event["metadata"][key]
                 self._events.append(event)
+                if self.journal is not None and not self.journal.append(self.stream_id, event):
+                    self._journal_enqueue_losses += 1
+                self._notify_locked()
                 return dict(event)
         except Exception:
             return None
@@ -319,6 +367,10 @@ class ObservabilityRecorder:
         with self._lock:
             return [dict(event) for event in self._events if event["sequence"] > after_sequence]
 
+    def archive_watermark(self):
+        with self._lock:
+            return self.stream_id, self._sequence, self._journal_enqueue_losses
+
     def latest_sequence(self) -> int:
         with self._lock:
             return self._sequence
@@ -327,9 +379,15 @@ class ObservabilityRecorder:
         with self._lock:
             self._events.clear()
             self._sequence = 0
+            self._journal_enqueue_losses = 0
+            self.stream_id = uuid.uuid4().hex
+            self._notify_locked()
 
 
-observability = ObservabilityRecorder()
+_journal = None
+if os.getenv("CELIA_INSPECTOR_JOURNAL", "1").strip().lower() not in {"0", "false", "off", "no"}:
+    _journal = ObservabilityJournal(Path(__file__).resolve().parents[3] / "var" / "inspector-traces")
+observability = ObservabilityRecorder(journal=_journal)
 F = TypeVar("F", bound=Callable[..., Any])
 
 

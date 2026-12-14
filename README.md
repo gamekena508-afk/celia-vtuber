@@ -7,6 +7,12 @@ Baseada no [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
 >
 > **Cliente de voz V3:** [Contrato público de geração com gate de biometria e seeds adaptativas](docs/CONTRATO-VOZ-V3-PUBLICO.md) (testes locais aprovados; requer Central IA privada executando a versão atualizada). O projeto público não inclui datasets, seedmap nem checkpoint de voz privados.
 
+## Latência e diagnóstico V04.4 — 14/12/2026
+
+- [Documentação V04.1–V04.4 em cinco idiomas](docs/LATENCY-V044-REFERENCE.md) · [Site](https://gamekena508-afk.github.io/celia-vtuber/).
+- Cache local, roteamento conservador, telemetria persistente e descoberta MCP única. Aquecimento residente com Central IA compatível; o cliente público preserva seu contrato de validação de voz.
+- Seletor de sementes e cache de condicionamento experimentais na Central IA: desligados por padrão até homologação acústica. A meta de 3 s e o cache remoto não estão comprovados.
+
 ## Atualização técnica — 01/12/2026
 
 - [Arquitetura atual e descobertas](https://gamekena508-afk.github.io/celia-vtuber/#atualizacao-20261201): Entrada → Workflow → Saída; arbitragem, contexto, fila de modelos, ferramentas autorizadas, fala e apresentação desacopladas.

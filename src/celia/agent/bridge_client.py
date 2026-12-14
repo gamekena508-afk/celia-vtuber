@@ -341,6 +341,11 @@ def needs_tool(text: str) -> Optional[str]:
     except Exception:
         pass
 
+    # V04.2: a spoken joke is not an image request just because it says 'faz'.
+    from ..core.conversation_fast_path import spoken_joke
+    if spoken_joke(text):
+        return None
+
     for tool_type, patterns in TOOL_TRIGGERS.items():
         for pattern in patterns:
             if re.search(pattern, text_lower):

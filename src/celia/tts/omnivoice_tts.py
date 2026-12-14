@@ -20,6 +20,7 @@ import soundfile as sf
 from loguru import logger
 
 from ..core.observability import observability
+from .voice_timing import emit_phase, phase, central_round
 from .tts_interface import TTS_ENGINE_OMNIVOICE, TTSInterface
 from .production_voice import (VOICE_PROFILE_ID, GENERATION_OPTIONS, production_descriptor,
                                validate_production_assets, validate_production_config,
@@ -340,7 +341,13 @@ class TTSEngine(TTSInterface):
         started = time.perf_counter()
         self._validate_production_assets()
         if self._uses_central():
-            self._central_client().ensure_central()
+            client = self._central_client()
+            client.ensure_central()
+            ready_check = getattr(client, 'ensure_omni_ready', None)
+            health = ready_check() if callable(ready_check) else None
+            if health:
+                from .voice_timing import report_worker_ready
+                report_worker_ready(health)
             return
         self._load_model()
         logger.info(
@@ -904,7 +911,7 @@ class TTSEngine(TTSInterface):
         import gerar_audio
         return gerar_audio
 
-    def _generate_waveform(self, *, seed: int | None = None, **kwargs) -> np.ndarray:
+    def _generate_waveform(self, *, seed: int | None = None, timing_id: str | None = None, **kwargs) -> np.ndarray:
         """Use Central IA's seed intelligence and fail-closed ECAPA gate.
 
         The private Central IA owns generation and biometric validation.
@@ -913,19 +920,26 @@ class TTSEngine(TTSInterface):
         for key, expected in GENERATION_OPTIONS.items():
             if kwargs.get(key, expected) != expected:
                 raise ValueError(f"production_voice_parameter_mismatch:{key}")
+        timing_id = timing_id or uuid.uuid4().hex
+        wait_started = time.perf_counter()
         with self._generation_lock:
+            emit_phase(timing_id, "client_lock_wait", (time.perf_counter()-wait_started)*1000)
+            round_started = time.perf_counter()
             result = self._central_client().generate("celia", "pt", kwargs["text"],
                                                       num_step=10, emotion=kwargs.get("emotion"))
+            central_round(timing_id, result, (time.perf_counter()-round_started)*1000, 1)
             if result.get("status") != "APPROVED" or not result.get("path"):
                 raise OmniVoiceSynthesisError(
                     "NO_APPROVED_AUDIO: nenhum dos quatro candidatos passou no ECAPA"
                 )
             if result.get("steps") != 10 or result.get("similarity_ecapa", -1) < 0.62:
                 raise OmniVoiceSynthesisError("Central IA returned an unverified voice")
-            waveform, rate = sf.read(result["path"], dtype="float32")
+            with phase(timing_id, "client_wav_read"):
+                waveform, rate = sf.read(result["path"], dtype="float32")
             if rate != self.sample_rate:
                 raise OmniVoiceSynthesisError("Central IA returned an unexpected sample rate")
-            self._validate_waveform_quality(waveform, kwargs["text"])
+            with phase(timing_id, "client_waveform_validation"):
+                self._validate_waveform_quality(waveform, kwargs["text"])
             self._last_voice_quality = result
             return waveform
 
@@ -945,22 +959,24 @@ class TTSEngine(TTSInterface):
         error = None
         self._last_voice_quality = None
         try:
-            self._validate_production_assets()
-            cleaned = sanitize_production_tts_text(text)
-            if not cleaned:
-                raise OmniVoiceSynthesisError("empty_production_tts_text")
-            voice_profile = production_descriptor(cleaned)
-            validate_reference_descriptor(voice_profile)
+            with phase(run_id, "client_text_and_reference_prepare"):
+                self._validate_production_assets()
+                cleaned = sanitize_production_tts_text(text)
+                if not cleaned:
+                    raise OmniVoiceSynthesisError("empty_production_tts_text")
+                voice_profile = production_descriptor(cleaned)
+                validate_reference_descriptor(voice_profile)
             selected = OmniVoicePreset(voice_profile["voice_profile_id"], "V2 production", "ECAPA verified", 0.88, 10, 2.0, None)
             samples = self._generate_waveform(
-                text=cleaned, language="pt", emotion=emotion,
+                timing_id=run_id, text=cleaned, language="pt", emotion=emotion,
                 ref_audio=voice_profile["ref_audio"],
                 ref_text=voice_profile["ref_text"],
                 **({"instruct": MODEL_INSTRUCT} if MODEL_INSTRUCT else {}),
                 **GENERATION_OPTIONS,
             )
             selected = replace(selected, seed=int(self._last_voice_quality["seed"]))
-            output = Path(self._write_waveform(samples, file_name_no_ext)).resolve()
+            with phase(run_id, "client_wav_write"):
+                output = Path(self._write_waveform(samples, file_name_no_ext)).resolve()
         except Exception as exc:
             error = exc
             raise

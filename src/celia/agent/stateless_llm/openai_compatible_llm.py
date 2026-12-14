@@ -348,6 +348,7 @@ class AsyncLLM(StatelessLLMInterface):
         last_text_at = None
         completion_tokens = None
         prompt_tokens = None
+        cached_tokens = None
         token_count_source = "unavailable"
         prompt_token_count_source = "unavailable"
         prompt_chars = None
@@ -711,6 +712,10 @@ class AsyncLLM(StatelessLLMInterface):
                     )
                 usage = getattr(chunk, "usage", None)
                 if usage is not None:
+                    from ...core.provider_cache_usage import read_cached_tokens
+                    observed_cache = read_cached_tokens(usage)
+                    if observed_cache is not None:
+                        cached_tokens = observed_cache
                     measured_completion = getattr(usage, "completion_tokens", None)
                     if measured_completion is not None:
                         try:
@@ -928,6 +933,7 @@ class AsyncLLM(StatelessLLMInterface):
                 model_used=active_model,
                 prompt_chars=prompt_chars,
                 prompt_tokens=prompt_tokens,
+                cached_tokens=cached_tokens,
                 estimated_prompt_tokens=estimated_prompt_tokens,
                 prompt_token_count_source=prompt_token_count_source if prompt_tokens is not None else estimated_prompt_token_source,
                 completion_tokens=completion_tokens,

@@ -287,6 +287,47 @@ class LatencyTraceRecorder:
             self._slow_dumped.discard(old_id)
         return state
 
+    def _inspector_event(self, turn_id, event, metadata):
+        """Mirror only known structural timing events into the live Inspector."""
+        try:
+            from .observability import observability
+            if event.startswith(("llm_", "gateway_first_stream_event")):
+                node = "llm.runtime"
+            elif event in {"asr_start", "asr_end", "fim_fala"}:
+                node = "input.timing"
+            elif event in {"tts_start", "tts_end"}:
+                node = "tts.timing"
+            elif event == "texto_liberado":
+                node = "output.first_sentence"
+            elif event in {"audio_sent", "playback_started"}:
+                node = "audio.timing"
+            elif event == "gpu_wait":
+                node = "hardware.gpu_wait"
+            else:
+                return
+            permitted = ("call_id", "role", "model", "provider_role", "prompt_chars",
+                         "estimated_prompt_tokens", "message_count", "tool_count", "elapsed_ms",
+                         "chars", "phrase_index", "speech_id", "synthesis_ms", "audio_duration_ms",
+                         "error_type", "attempt", "status_code", "prompt_token_count_source",
+                         "prompt_tokens", "completion_tokens", "cached_tokens", "estimated_completion_tokens", "model_used", "token_count_source")
+            data = {"turn_id": turn_id, "source": "backend"}
+            data.update({k: metadata[k] for k in permitted if k in metadata})
+            duration = metadata.get("duration_ms", metadata.get("elapsed_ms", metadata.get("synthesis_ms")))
+            duration = round(duration) if isinstance(duration, (int, float)) else None
+            status = "error" if metadata.get("status") == "error" else "running" if event.endswith(("_start","_sent")) and event != "audio_sent" else "ok"
+            if observability.emit(event, node, status, data, duration_ms=duration) is None:
+                observability.emit_ambient(node, status, data, duration_ms=duration, kind=event)
+            if event == "llm_first_text_token" and duration is not None:
+                try:
+                    limit = max(100, int(os.getenv("CELIA_INSPECTOR_TTFT_WARN_MS", "2000")))
+                except ValueError:
+                    limit = 2000
+                if duration > limit:
+                    if observability.emit("LLM_SLOW_FIRST_TOKEN", node, "warn", data, duration_ms=duration) is None:
+                        observability.emit_ambient(node, "warn", data, duration_ms=duration, kind="LLM_SLOW_FIRST_TOKEN")
+        except Exception:
+            pass
+
     def mark(self, turn_id: str, event: str, **metadata: Any) -> None:
         if not self.enabled:
             return
@@ -313,6 +354,7 @@ class LatencyTraceRecorder:
                 self._append_record(item)
                 if event == "audio_sent":
                     self._maybe_dump_slow_locked(turn_id)
+            self._inspector_event(turn_id, event, metadata)
         except Exception:
             return
 
@@ -481,7 +523,7 @@ class LatencyTraceRecorder:
                 return
             turn_id = str(call.get("turn_id") or "")
             if turn_id:
-                self.mark(turn_id, event, call_id=call_id, role=call.get("role"), **metadata)
+                self.mark(turn_id, event, **{"call_id":call_id,"role":call.get("role"),"model":call.get("model"), **metadata})
             else:
                 self._append_record({
                     "type": "llm_global_event",
