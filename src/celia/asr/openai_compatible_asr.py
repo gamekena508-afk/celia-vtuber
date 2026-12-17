@@ -77,6 +77,18 @@ def _fallback_hold_seconds(falhas_seguidas: int) -> float:
 REQUEST_TIMEOUT_S = 60.0
 
 
+def safe_asr_error(exc: Exception) -> str:
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        try:
+            code = exc.response.json().get("error")
+        except (ValueError, AttributeError):
+            code = None
+        allowed = {"asr_busy", "invalid_request", "invalid_audio", "invalid_payload_size", "inference_failed"}
+        return f"HTTP_{status}" + (f":{code}" if isinstance(code, str) and code in allowed else "")
+    return type(exc).__name__
+
+
 def _limite_de_cota(exc: Exception) -> bool:
     """O Groq respondeu 429 (limite de cota do Whisper)?"""
     return isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429
@@ -305,7 +317,7 @@ class VoiceRecognition(ASRInterface):
                 self._hold_por_429 = False
                 return texto
             except Exception as e:
-                self.last_error = f"{type(e).__name__}"
+                self.last_error = safe_asr_error(e)
                 self._hold_por_429 = _limite_de_cota(e)
                 if _audio_longo(e) and self.fallback_base_url:
                     # Trecho acima do limite do primário (ex.: TAGARELA recusa >120 s): vai direto ao
@@ -322,7 +334,7 @@ class VoiceRecognition(ASRInterface):
                         f"(falha {self._falhas_primario} seguida)"
                     )
                 else:
-                    logger.error(f"[ASR] primario falhou ({type(e).__name__}) e nao ha fallback")
+                    logger.error("[ASR] primario falhou ({}) e nao ha fallback", self.last_error)
                     return ""
 
         if self._hold_por_429 and self._cf is not None:

@@ -218,6 +218,7 @@ EMOTION_TAGS: tuple[str, ...] = (
     "trol_idle",
     "trol_speaking",
     "confident",
+    "coracao", "hype",
     "excited", "calm", "whisper", "singing", "nervous",
 )
 

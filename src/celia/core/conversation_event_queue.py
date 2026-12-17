@@ -184,6 +184,11 @@ class ConversationEventQueue:
             return True
         return first.source == other.source and first.speaker == other.speaker
 
+    async def wait_for_item(self) -> None:
+        """Wait for an ingress wake without claiming or consuming an event."""
+        while not self.qsize():
+            await self._wake.wait()
+
     async def get_group(
         self, max_items: int = 5, *, consumer_token: object | None = None
     ) -> list[ConversationEvent]:

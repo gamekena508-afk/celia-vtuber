@@ -32,6 +32,9 @@ class DisplayText:
     text: str
     name: Optional[str] = "AI"  # Keep the name field for frontend display
     avatar: Optional[str] = None
+    # Tags da frase original (ex.: "[happy] [hype]"), guardadas antes da limpeza
+    # para o motor de emocao. Nao vao em to_dict, na legenda nem no TTS.
+    source_tags: str = ""
 
     def to_dict(self) -> dict:
         """Convert to dictionary for JSON serialization"""
@@ -57,6 +60,10 @@ class SentenceOutput(BaseOutput):
     display_text: DisplayText  # Changed from str to DisplayText
     tts_text: str  # Text for TTS
     actions: Actions
+    # Motor de Emocao V2: emocao visual DESTA frase e pedido de brilho. Metadado de
+    # exibicao; nunca vai para o TTS acustico.
+    face_emotion: Optional[str] = None
+    face_hype: bool = False
 
     async def __aiter__(self):
         """Yield the sentence pair and actions"""

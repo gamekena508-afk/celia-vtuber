@@ -127,6 +127,7 @@
   }
 
   // ── VU Meter ─────────────────────────────────────────────────────────────
+  var lastLevelEmit = 0;
   function emitLevel() {
     const capturing = audioContext?.state === "running" && lastWorkletBlockAt > 0
       && performance.now() - lastWorkletBlockAt < 500;
@@ -414,6 +415,10 @@
 
     currentRms = Number.isFinite(rms) ? rms : 0;
     isVoiceActive = currentRms > threshold;
+
+    // 26/11/2026: o nivel sai do proprio bloco de audio. Com o Pet na tela esta aba fica escondida e o navegador
+    // atrasa os temporizadores (a boca do slime vinha atrasada); a mensagem do processador de audio nao atrasa.
+    if (now - lastLevelEmit >= LEVEL_EMIT_MS) { lastLevelEmit = now; emitLevel(); }
 
     if (isVoiceActive) {
       lastVoiceAt = now;

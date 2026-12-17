@@ -27,7 +27,7 @@ def _truthy(name: str, default: str = "0") -> bool:
 class GpuJob:
     kind: str
     fn: JobFn
-    generation: int = 0
+    generation: int | None = 0
     turn_id: str = ""
     submitted_at: float = field(default_factory=time.perf_counter)
     future: asyncio.Future[Any] | None = None
@@ -77,7 +77,7 @@ class GpuScheduler:
         kind: str,
         fn: JobFn,
         *,
-        generation: int = 0,
+        generation: int | None = 0,
         turn_id: str = "",
     ) -> asyncio.Future[Any]:
         if kind not in {"brain", "tts", "vision", "vision_request"}:
@@ -88,7 +88,7 @@ class GpuScheduler:
         job = GpuJob(
             kind=kind,
             fn=fn,
-            generation=max(0, int(generation)),
+            generation=None if generation is None else max(0, int(generation)),
             turn_id=str(turn_id or ""),
             future=future,
         )
@@ -126,7 +126,7 @@ class GpuScheduler:
         kind: str,
         fn: JobFn,
         *,
-        generation: int = 0,
+        generation: int | None = 0,
         turn_id: str = "",
     ) -> Any:
         if not self.enabled:
@@ -168,7 +168,7 @@ class GpuScheduler:
             future = job.future
             if future is None or future.cancelled():
                 continue
-            if job.generation < self._min_generation[job.kind]:
+            if job.generation is not None and job.generation < self._min_generation[job.kind]:
                 self.metrics["stale_dropped"] += 1
                 future.cancel()
                 continue
