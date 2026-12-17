@@ -1,12 +1,15 @@
 # Modo Pet POV V02 — Captura GPU, Streaming Binário e OBS (17/12/2026)
 
-Na referência privada, o Modo POV V02 simplifica a captura de janela no Pet nativo (Electron 45+ com `sharedTexture` e capturador WGC): uma única captura por GPU atende dois destinos independentes — a prévia na aba `POV` via relay loopback autenticado (`/stream` binário de 24 bytes de cabeçalho + payload JPEG de até 256 KiB, além de `/live-state` e `/state?meta=1`) e o fundo do `Pet` principal — sem abrir um segundo Pet e sem depender de bots ou servidores externos para exibir vídeo.
+Na referência privada, o Modo POV V02 simplifica a captura de janela no Pet nativo (Electron 45+ com `sharedTexture` e capturador WGC com ring buffer D3D11 de 4 slots): uma única captura por GPU atende dois destinos independentes — a prévia na aba `POV` via relay loopback autenticado (`/stream` binário de 24 bytes de cabeçalho + payload JPEG de até 256 KiB, além de `/live-state` e `/state?meta=1`) e o fundo do `Pet` principal — sem abrir um segundo Pet e sem depender de bots ou servidores externos para exibir vídeo.
+
+Para eliminar o gargalo em que o avatar Live2D (~24 FPS em thread única) bloqueava os quadros do jogo, a mesma janela única `BaseWindow` empilha duas `WebContentsView` em processos renderer separados: atrás, uma superfície dedicada WebGL2 apenas para o vídeo POV; à frente, a camada transparente do avatar Live2D e legendas (mesmo HWND capturado pelo OBS).
 
 ```mermaid
 flowchart TD
-  A[Janela selecionada] --> B[Captura WGC por GPU]
-  B --> C[Textura nativa no Pet principal]
+  A[Janela selecionada] --> B[Captura WGC GPU · ring de 4 slots]
+  B --> C[povView · WebGL2 dedicada atrás]
   B --> D["Derivação JPEG limitada -> GET /stream"]
+  C --> G[Janela única BaseWindow + live2dView transparente]
   D --> E[Prévia ao vivo na aba POV]
   E -->|Aplicar ao fundo| C
   E -->|Trocar janela| A
@@ -59,6 +62,6 @@ if (petUserHidden) {
 
 ## Validação
 
-Na referência privada, passaram `15/15` testes Node POV (seletor de janelas, fonte WGC, relay loopback e stream binário V02.1), o teste isolado do atalho de visibilidade do Pet, o smoke do relay e `51/51` testes Python focados do fluxo POV/Pet/HUD; o `git diff --check` e a varredura de segredos encerraram limpos. A homologação estendida de 5 minutos em gameplay real permanece pendente. O lançador Electron nativo, o binário WGC e a integração específica de jogo pertencem exclusivamente ao repositório privado e não integram o pacote público.
+Na referência privada, passaram `19/19` testes Node POV (camada dedicada `BaseWindow`/`WebContentsView` em PIDs distintos no Electron 45.8.0, ring buffer de 4 slots GPU, seletor de janelas, fonte WGC, relay loopback e stream binário V02.1), o teste isolado do atalho de visibilidade do Pet, o smoke do relay e `48` testes Python focados do fluxo POV/Pet/HUD; o `git diff --check` e a varredura de segredos encerraram limpos. Em medição ao vivo após ativar o `BaseWindow` em 2 camadas com ring buffer GPU, `send_p95_ms` caiu de `41–43 ms` para `1,00–2,14 ms`, `ack_p95_ms` caiu de `116–166 ms` para `8,97–11,23 ms` e a transição `apply_requested` → `background_confirmed` ocorreu em `19 ms`. A homologação estendida de 5 minutos com o jogo fora do limite AFK de 10 FPS permanece pendente. O lançador Electron nativo, o binário WGC e a integração específica de jogo pertencem exclusivamente ao repositório privado e não integram o pacote público.
 
 Projeto criado e mantido por Julian-shin (@gamekena508-afk), com base MIT Open-LLM-VTuber.
