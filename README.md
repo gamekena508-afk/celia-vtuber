@@ -7,6 +7,12 @@ Baseada no [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber)
 >
 > **Cliente de voz V3:** [Contrato público de geração com gate de biometria e seeds adaptativas](docs/CONTRATO-VOZ-V3-PUBLICO.md) (testes locais aprovados; requer Central IA privada executando a versão atualizada). O projeto público não inclui datasets, seedmap nem checkpoint de voz privados.
 
+## Modo Pet POV V02 e visibilidade no OBS — 17/12/2026
+
+- [Referência técnica POV V02](docs/PET-POV-V02-REFERENCE.md) · [Site (Pet)](https://gamekena508-afk.github.io/celia-vtuber/?lang=pt-BR#pet).
+- Na referência privada, uma única captura GPU (WGC + Electron 45+ `sharedTexture`) alimenta a prévia binária (`/stream`) na aba `POV` e o fundo do Pet principal, com `Ctrl + Shift + Espaço` via `HWND_BOTTOM` no Windows para manter a captura ativa no OBS.
+- O lançador Electron nativo, o binário WGC e a integração específica de jogo permanecem exclusivos do repositório privado e não fazem parte da distribuição pública.
+
 ## Latência e diagnóstico V04.4 — 14/12/2026
 
 - [Documentação V04.1–V04.4 em cinco idiomas](docs/LATENCY-V044-REFERENCE.md) · [Site](https://gamekena508-afk.github.io/celia-vtuber/).
